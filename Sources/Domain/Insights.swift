@@ -121,6 +121,9 @@ extension Home {
             let on = controllable.filter { $0.primary.isOn && $0.kind != .vacuum }
             if !on.isEmpty { out.append(Insight(id: "away", level: .warning, symbol: "figure.walk.departure", title: "Tu es dehors et \(on.count == 1 ? "\(on[0].name) tourne" : "\(on.count) appareils tournent") encore", detail: on.map(\.name).formatted(.list(type: .and).locale(Labels.fr)), action: .turnOff(on.map(\.primary.id)), actionLabel: "Éteindre")) }
         }
+        if let r = robotWithoutMap {
+            out.append(Insight(id: "robotmap", level: .info, symbol: "map.fill", title: "Ajoute la carte de ton robot", detail: "\(r.name) marche déjà. Sa carte permet de nettoyer pièce par pièce.", action: .open(.robotMap), actionLabel: "Ajouter"))
+        }
         if needsBackup {
             out.append(Insight(id: "backup", level: .info, symbol: "externaldrive.fill.badge.exclamationmark", title: "Ta maison n'est pas sauvegardée", detail: "Une sauvegarde chaque nuit évite de tout refaire si le serveur casse.", action: .open(.backups), actionLabel: "Activer"))
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 
 extension Color {
     #if os(iOS)
@@ -268,5 +269,12 @@ struct Banner: View {
             .font(.subheadline.weight(.medium)).foregroundStyle(toast.isError ? .red : .primary)
             .padding(.horizontal, 18).padding(.vertical, 12).glass(.rect(cornerRadius: 22)).padding(.horizontal)
             .transition(.move(edge: .top).combined(with: .opacity))
+    }
+}
+
+extension Image {
+    init?(data: Data) {
+        guard let s = CGImageSourceCreateWithData(data as CFData, nil), let i = CGImageSourceCreateImageAtIndex(s, 0, nil) else { return nil }
+        self.init(decorative: i, scale: 1)
     }
 }

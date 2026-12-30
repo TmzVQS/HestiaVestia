@@ -55,8 +55,8 @@ struct PlanView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Pas encore de plan", systemImage: "map").font(.headline)
             Text(home.vacuum == nil ? "Ajoute ton robot aspirateur : sa carte devient le plan de la maison."
-                 : "Le robot est là, mais il n'envoie pas sa carte. Installe l'intégration « Dreame Vacuum » dans Home Assistant, puis fais-lui faire un tour complet.").font(.subheadline).foregroundStyle(.secondary)
-            Button("Ajouter le robot") { nav.sheet = .addDevice }.buttonStyle(.bordered)
+                 : "Le robot est là, mais il n'envoie pas sa carte. Logis peut installer l'extension qui l'apporte. Ensuite, fais-lui faire un nettoyage complet.").font(.subheadline).foregroundStyle(.secondary)
+            Button(home.robotWithoutMap == nil ? "Ajouter le robot" : "Ajouter sa carte") { nav.sheet = home.robotWithoutMap == nil ? .addDevice : .robotMap }.buttonStyle(.borderedProminent)
         }
         .card()
         ForEach(home.areas) { a in

@@ -8,18 +8,35 @@ struct AddDeviceView: View {
     @State private var all: [Integration] = []
     @State private var loading = true
     @State private var search = ""
+    /// Va droit à la carte du robot.
+    var robot = false
 
     /// L'identifiant diffère de celui de la marque : la même liste contient aussi toutes les marques.
     private struct Guide: Identifiable { var id: String { "guide." + handler }; let handler: String; let title: String; let symbol: String; let detail: String; let help: String; var custom = false }
     private let guides = [
         Guide(handler: "yeelight", title: "Ampoule Mi ou Yeelight", symbol: "lightbulb.fill", detail: "Avec son adresse IP", help: "Il faut d'abord activer le « Contrôle LAN » de l'ampoule dans l'app Yeelight (même compte Xiaomi). Son adresse IP se trouve dans l'app Yeelight, dans Xiaomi Home ou dans ta box."),
         Guide(handler: "xiaomi_miio", title: "Purificateur ou ventilateur Xiaomi", symbol: "air.purifier.fill", detail: "Compte Xiaomi, ou adresse IP et jeton", help: "Entre ton compte Xiaomi et sa région : Home Assistant récupère le jeton de l'appareil puis lui parle directement sur ton Wi-Fi. Tu peux aussi cocher la saisie manuelle pour donner l'adresse IP et le jeton."),
-        Guide(handler: "dreame_vacuum", title: "Robot S10+ avec sa carte", symbol: "robotic.vacuum.fill", detail: "Avec l'extension « Dreame Vacuum »", help: "Choisis le compte Xiaomi Home. La carte de la maison arrive après un nettoyage complet.", custom: true),
+        Guide(handler: "dreame_vacuum", title: "Robot S10+ avec sa carte", symbol: "robotic.vacuum.fill", detail: "Avec l'extension « Dreame Vacuum »", help: "Garde « Xiaomi » comme type de compte, puis entre le compte et la région de l'app Xiaomi Home. La carte de la maison arrive après un nettoyage complet.", custom: true),
         Guide(handler: "xiaomi_home", title: "Tout le compte Xiaomi Home", symbol: "house.and.flag.fill", detail: "Avec l'extension de Xiaomi", help: "Utile si un appareil refuse la connexion directe. Les commandes passent alors en partie par le cloud de Xiaomi.", custom: true),
     ]
 
+    @ViewBuilder private func destination(_ g: Guide) -> some View {
+        if let x = Home.Extension(rawValue: g.handler), !all.contains(where: { $0.id == g.handler }) { ExtensionView(title: g.title, help: g.help, item: x, close: { dismiss() }) }
+        else { FlowView(handler: g.handler, title: g.title, help: g.help, resume: nil, close: { dismiss() }) }
+    }
+
     var body: some View {
         NavigationStack {
+            if robot {
+                Group { if loading { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) } else if let g = guides.first(where: { $0.handler == "dreame_vacuum" }) { destination(g) } }
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
+                    .task { all = (try? await home.integrations()) ?? []; loading = false }
+            } else { list }
+        }
+        .sheetSize(560, 680)
+    }
+
+    private var list: some View {
             List {
                 if home.isDemo { Label("Dans la démo, tu peux regarder, mais pas ajouter d'appareil.", systemImage: "info.circle").font(.subheadline) }
                 if !home.isAdmin { Label("Il faut un compte administrateur de Home Assistant.", systemImage: "lock.fill").font(.subheadline) }
@@ -29,16 +46,15 @@ struct AddDeviceView: View {
                             ForEach(found) { f in NavigationLink { FlowView(handler: f.handler, title: f.title, help: nil, resume: f.id, close: { dismiss() }) } label: { Label { VStack(alignment: .leading) { Text(f.title); Text(name(f.handler)).font(.caption).foregroundStyle(.secondary) } } icon: { Image(systemName: "dot.radiowaves.left.and.right") } } }
                         }
                     }
-                    Section("Tes appareils Xiaomi") {
+                    Section {
                         ForEach(guides) { g in
-                            NavigationLink {
-                                if let x = Home.Extension(rawValue: g.handler), !all.contains(where: { $0.id == g.handler }) { ExtensionView(title: g.title, help: g.help, item: x, close: { dismiss() }) }
-                                else { FlowView(handler: g.handler, title: g.title, help: g.help, resume: nil, close: { dismiss() }) }
-                            } label: {
-                                Label { VStack(alignment: .leading, spacing: 2) { Text(g.title).font(.headline); Text(g.detail).font(.subheadline).foregroundStyle(.secondary) } } icon: { Image(systemName: g.symbol) }.padding(.vertical, 4)
+                            NavigationLink { destination(g) } label: {
+                                Label { VStack(alignment: .leading, spacing: 2) { Text(g.title).font(.headline); Text(home.uses(g.handler) ? "Déjà connecté" : g.detail).font(.subheadline).foregroundStyle(home.uses(g.handler) ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary)) } } icon: { Image(systemName: g.symbol) }.padding(.vertical, 4)
                             }
                             .disabled(loading && g.custom)
                         }
+                    } header: { Text("Tes appareils Xiaomi") } footer: {
+                        if home.robotWithoutMap != nil { Text("Pour la carte et les pièces du robot, prends « Robot S10+ avec sa carte », même si le compte Xiaomi est déjà connecté.") }
                     }
                 }
                 Section(search.isEmpty ? "Toutes les marques" : "Résultats") {
@@ -58,8 +74,6 @@ struct AddDeviceView: View {
                 found = await f
                 loading = false
             }
-        }
-        .sheetSize(560, 680)
     }
     private func name(_ h: String) -> String { all.first { $0.id == h }?.name ?? h }
 }
@@ -153,13 +167,16 @@ private struct FlowView: View {
         case .form:
             if s.needsBrowser { browser("Cette étape a besoin de Home Assistant.") } else {
                 Section {
-                    if let d = s.text(texts, "step.\(s.step).description") { Text((try? AttributedString(markdown: d, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(d)).font(.subheadline).foregroundStyle(.secondary) }
+                    if let d = s.text(texts, "step.\(s.step).description").map(FlowStep.split) {
+                        if !d.text.isEmpty { Text((try? AttributedString(markdown: d.text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(d.text)).font(.subheadline).foregroundStyle(.secondary) }
+                        if let i = d.image.flatMap(Image.init(data:)) { i.resizable().scaledToFit().frame(maxWidth: 280, minHeight: 80, maxHeight: 140).clipShape(.rect(cornerRadius: 10)).frame(maxWidth: .infinity).accessibilityLabel("Image à recopier") }
+                    }
                     ForEach(s.fields) { f in if f.kind != .unsupported { field(f, s) } }
                     ForEach(s.errors.sorted { $0.key < $1.key }, id: \.key) { k, v in
                         Label((k == "base" ? "" : "\(label(k, s)) : ") + (s.text(texts, "error.\(v)") ?? v.replacingOccurrences(of: "_", with: " ")), systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(.red)
                     }
                 } header: { if let t = s.text(texts, "step.\(s.step).title") { Text(t) } }
-                Section { Button("Continuer") { submit(s) }.disabled(!complete(s)) }
+                Section { Button("Continuer") { submit(s) }.disabled(!s.complete(values)) }
             }
         case .menu(let o):
             Section { ForEach(o, id: \.self) { x in Button(x.label.isEmpty ? s.text(texts, "step.\(s.step).menu_options.\(x.value)") ?? x.value : x.label) { send(s, ["next_step_id": .string(x.value)]) } } }
@@ -232,8 +249,6 @@ private struct FlowView: View {
         Section { Text(t); if let u = session.credentials?.localURL { Link("Ouvrir Home Assistant", destination: u.appending(path: "config/integrations")) }; Button("Fermer", action: close) }
     }
 
-    private func complete(_ s: FlowStep) -> Bool { s.fields.allSatisfy { !$0.required || $0.kind == .unsupported || $0.kind == .toggle || !(values[$0.name]?.text ?? "").isEmpty || !(values[$0.name]?.array ?? []).isEmpty } }
-
     private func begin() { run { if let resume { try await home.resumeFlow(resume) } else { try await home.startFlow(handler) } } }
     private func reload(_ s: FlowStep) { run { try await home.resumeFlow(s.id) } }
     /// Suit une étape en cours sans bloquer l'écran, jusqu'à la suivante.
@@ -251,7 +266,9 @@ private struct FlowView: View {
     private func submit(_ s: FlowStep) {
         var d: [String: JSON] = [:]
         for f in s.fields {
-            guard let v = values[f.name] ?? (f.kind == .toggle ? .bool(false) : nil) else { continue }
+            var empty: JSON? = f.kind == .toggle ? .bool(false) : nil
+            if case .choice(_, multiple: true) = f.kind, f.required { empty = .array([]) }
+            guard let v = values[f.name] ?? empty else { continue }
             if f.kind == .number {
                 guard let n = Double(v.text.replacingOccurrences(of: ",", with: ".")) else { error = "« \(label(f.name, s)) » doit être un nombre."; return }
                 d[f.name] = JSON(f.isInteger ? n.rounded() : n)
@@ -273,7 +290,7 @@ private struct FlowView: View {
     private func show(_ n: FlowStep) {
         if case .done = n.kind { finished = true } else if case .aborted = n.kind { finished = true }
         // Après une erreur de saisie, on garde ce qui a été tapé.
-        if n.step != step?.step || n.id != step?.id { values = Dictionary(n.fields.filter { !$0.initial.isNull && $0.initial.text != "" || !$0.initial.array.isEmpty }.map { ($0.name, $0.initial) }, uniquingKeysWith: { $1 }) }
+        if n.step != step?.step || n.id != step?.id { values = n.start }
         step = n
     }
 }

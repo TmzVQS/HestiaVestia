@@ -9,11 +9,12 @@ enum Tab: Hashable {
 }
 enum Route: Hashable { case device(String), sensor(String) }
 enum Sheet: Identifiable {
-    case settings, addDevice, rooms, setup, updates, care, backups, people, scenario(Scenario, new: Bool), templates
+    case settings, addDevice, robotMap, rooms, setup, updates, care, backups, people, scenario(Scenario, new: Bool), templates
     var id: String {
         switch self {
         case .settings: "settings"
         case .addDevice: "add"
+        case .robotMap: "robot"
         case .rooms: "rooms"
         case .setup: "setup"
         case .updates: "updates"
@@ -242,6 +243,7 @@ struct RootView: View {
                 case .backups: NavigationStack { BackupsView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { nav.sheet = nil } } } }.sheetSize()
                 case .people: NavigationStack { PeopleView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { nav.sheet = nil } } } }.sheetSize()
                 case .addDevice: AddDeviceView()
+                case .robotMap: AddDeviceView(robot: true)
                 case .rooms: RoomsView()
                 case .templates: TemplatesView()
                 case .scenario(let sc, let new): ScenarioEditor(scenario: sc, isNew: new)
@@ -280,6 +282,7 @@ struct RootView: View {
         switch d.string(forKey: "sheet") {
         case "settings": nav.sheet = .settings
         case "add": nav.sheet = .addDevice
+        case "robot": nav.sheet = .robotMap
         case "rooms": nav.sheet = .rooms
         case "setup": nav.sheet = .setup
         case "updates": nav.sheet = .updates

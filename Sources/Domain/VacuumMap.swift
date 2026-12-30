@@ -43,6 +43,12 @@ struct VacuumMap: Equatable {
 }
 
 extension Home {
+    func uses(_ platform: String) -> Bool { entities.values.contains { $0.registry.platform == platform } }
+    /// Robot Dreame ou Xiaomi connecté sans l'extension qui apporte sa carte.
+    var robotWithoutMap: Device? {
+        guard isAdmin, !uses("dreame_vacuum"), let v = vacuum, v.map == nil, v.model.hasPrefix("dreame.") else { return nil }
+        return v
+    }
     var vacuum: Device? { devices.first { $0.kind == .vacuum && $0.map != nil } ?? devices.first { $0.kind == .vacuum } }
     func areaID(for room: VacuumMap.Room) -> String? {
         if let a = prefs.roomAreas[String(room.id)], area(a) != nil { return a }

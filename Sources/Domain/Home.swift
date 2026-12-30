@@ -361,6 +361,8 @@ final class Home {
     }
     private static func notice(_ n: JSON) -> Notice? {
         guard let id = n["notification_id"].string else { return nil }
+        // Xiaomi Home y met des identifiants et des consignes pour son propre écran ; Logis montre déjà les appareils injoignables.
+        guard !id.hasSuffix("dev_list_changed") else { return nil }
         return Notice(id: id, title: n["title"].string ?? "Message", message: n["message"].string ?? "", date: Dates.parse(n["created_at"].string) ?? Date())
     }
     func dismiss(_ n: Notice) {

@@ -100,6 +100,38 @@ struct FlowStep: Sendable {
         for (k, v) in placeholders { s = s.replacingOccurrences(of: "{\(k)}", with: v) }
         return s
     }
+
+    /// Texte prêt à lire, et image glissée dedans (le captcha de Xiaomi arrive ainsi).
+    static func split(_ s: String) -> (text: String, image: Data?) {
+        var image: Data?
+        var t = s
+        while let r = t.range(of: #"!\[[^\]]*\]\([^)]*\)"#, options: .regularExpression) {
+            let link = t[r]
+            if image == nil, let b = link.range(of: "base64,") { image = Data(base64Encoded: String(link[b.upperBound...].dropLast()), options: .ignoreUnknownCharacters) }
+            t.removeSubrange(r)
+        }
+        t = t.replacingOccurrences(of: #"(?m)^[ \t]*#+[ \t]*"#, with: "", options: .regularExpression)
+        return (t.trimmingCharacters(in: .whitespacesAndNewlines), image)
+    }
+
+    /// Un choix multiple peut rester vide ; le reste des champs obligatoires doit être rempli.
+    func complete(_ values: [String: JSON]) -> Bool {
+        fields.allSatisfy { f in
+            if !f.required || f.kind == .unsupported || f.kind == .toggle { return true }
+            if case .choice(_, multiple: true) = f.kind { return true }
+            return !(values[f.name]?.text ?? "").isEmpty
+        }
+    }
+
+    /// Ce qui est déjà rempli à l'ouverture de l'étape.
+    var start: [String: JSON] {
+        var v = Dictionary(fields.filter { !$0.initial.isNull && $0.initial.text != "" || !$0.initial.array.isEmpty }.map { ($0.name, $0.initial) }, uniquingKeysWith: { $1 })
+        // Dreame Vacuum propose d'abord son propre compte ; le S10+ vit dans celui de Xiaomi.
+        if handler == "dreame_vacuum", step == "user" {
+            for f in fields { if case .choice(let o, multiple: false) = f.kind, let mi = o.first(where: { $0.value == "mi" }) { v[f.name] = .string(mi.value) } }
+        }
+        return v
+    }
 }
 
 struct Integration: Identifiable, Hashable, Sendable { let id: String; let name: String; let custom: Bool }

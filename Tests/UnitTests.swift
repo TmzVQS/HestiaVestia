@@ -316,6 +316,18 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(Device.merge([robot("x", "xiaomi_home"), robot("y", "xiaomi_home"), robot("d", "dreame_vacuum")]).shown.count, 3)
     }
 
+    /// Les étapes de l'extension Dreame Vacuum : compte Xiaomi choisi d'avance, captcha visible, choix multiple vide accepté.
+    func testDreameSteps() {
+        func step(_ id: String, _ fields: [JSON]) -> FlowStep { FlowStep(["type": "form", "flow_id": "f", "handler": "dreame_vacuum", "step_id": .string(id), "data_schema": .array(fields)]) }
+        let user = step("user", [["name": "configuration_type", "required": true, "default": "dreame", "selector": ["select": ["options": ["dreame", "mi", "local"]]]]])
+        XCTAssertEqual(user.start["configuration_type"]?.string, "mi")
+        let o = step("options", [["name": "hidden", "required": true, "default": [], "selector": ["select": ["options": ["a", "b"], "multiple": true]]], ["name": "name", "required": true, "default": "Robot", "type": "string"]])
+        XCTAssertTrue(o.complete(o.start)); XCTAssertFalse(o.complete([:]))
+        let c = FlowStep.split("## Vérification du captcha requise.\n![captcha](data:image/jpeg;base64,/9j/4AAQ)")
+        XCTAssertEqual(c.text, "Vérification du captcha requise."); XCTAssertEqual(c.image, Data(base64Encoded: "/9j/4AAQ"))
+        XCTAssertNil(FlowStep.split("Rien à voir").image)
+    }
+
     func testTicketRefusesAnythingElse() {
         let t = Ticket(u: URL(string: "http://192.168.1.20")!, r: nil, t: "abc.def")
         XCTAssertEqual(Ticket(text: t.text), t)
