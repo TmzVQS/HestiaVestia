@@ -13,7 +13,9 @@ Dans ta box, donne une **adresse IP fixe** à Home Assistant et à chaque appare
 
 ## 2. Installer Logis
 
-**Mac** : glisse `Logis.app` dans Applications. Au premier lancement, fais un clic droit puis « Ouvrir ». Si macOS refuse, va dans Réglages Système › Confidentialité et sécurité › « Ouvrir quand même ».
+Les deux fichiers sont sur la [page des versions](https://github.com/TmzVQS/Logis/releases/latest).
+
+**Mac** : ouvre `Logis-mac.zip`, puis glisse `Logis.app` dans Applications. Au premier lancement, fais un clic droit puis « Ouvrir ». Si macOS refuse, va dans Réglages Système › Confidentialité et sécurité › « Ouvrir quand même ».
 
 **iPhone** : installe `Logis.ipa` avec [Sideloadly](https://sideloadly.io) ou [AltStore](https://altstore.io) et ton identifiant Apple. Avec un compte gratuit, il faut renouveler l'app **tous les 7 jours**. AltStore peut le faire seul quand l'iPhone est sur le même Wi-Fi que l'ordinateur. Active ensuite le mode développeur dans Réglages › Confidentialité et sécurité.
 
