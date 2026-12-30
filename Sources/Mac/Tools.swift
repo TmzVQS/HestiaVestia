@@ -3,35 +3,54 @@ import Foundation
 import Compression
 import CryptoKit
 
-struct ToolError: LocalizedError { let text: String; init(_ t: String) { text = t }; var errorDescription: String? { text } }
+struct ToolError: LocalizedError {
+    let text: String
+    /// Inutile de réessayer tant que l'utilisateur n'a rien changé.
+    var denied = false
+    init(_ t: String, denied: Bool = false) { text = t; self.denied = denied }
+    var errorDescription: String? { text }
+}
 
 /// Outils du système, sans passer par un shell : aucun argument n'est interprété.
 enum Tool {
     struct Output: Sendable { let code: Int32; let out: String; let err: String }
 
-    static func run(_ path: String, _ args: [String], limit: Double = 120) async throws -> Output {
+    /// `stoppable` : l'annulation arrête aussi le programme. Sinon il va au bout (copie, démontage…).
+    static func run(_ path: String, _ args: [String], limit: Double = 120, stoppable: Bool = false) async throws -> Output {
+        if stoppable { try Task.checkCancellation() }
         let p = Process(), o = Pipe(), e = Pipe()
         p.executableURL = URL(filePath: path); p.arguments = args
         p.standardOutput = o; p.standardError = e; p.standardInput = FileHandle.nullDevice
+        // Prévenu par le système. `waitUntilExit()` depuis un autre fil rate parfois la fin du programme et attend pour toujours.
+        let ended = DispatchGroup()
+        ended.enter()
+        p.terminationHandler = { _ in ended.leave() }
+        do { try p.run() } catch { p.terminationHandler = nil; ended.leave(); throw error }
         // Lus en parallèle : un tube plein bloquerait le programme.
-        async let out = read(o), err = read(e)
-        try p.run()
+        let out = Task { await read(o) }, err = Task { await read(e) }
         let guardian = Task { try await Task.sleep(for: .seconds(limit)); p.terminate() }
         defer { guardian.cancel() }
-        let (a, b) = await (out, err)
-        await Task.detached { p.waitUntilExit() }.value
+        let (a, b) = await withTaskCancellationHandler {
+            let r = await (out.value, err.value)
+            await withCheckedContinuation { c in ended.notify(queue: .global()) { c.resume() } }
+            return r
+        } onCancel: { if stoppable { p.terminate() } }
+        if stoppable { try Task.checkCancellation() }
         return Output(code: p.terminationReason == .exit ? p.terminationStatus : -1, out: a, err: b)
     }
     private static func read(_ p: Pipe) async -> String {
         let h = p.fileHandleForReading
-        return await Task.detached { String(decoding: h.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }.value
+        // Hors des fils de Swift : une lecture qui attend ne doit pas ralentir le reste de l'app.
+        return await withCheckedContinuation { c in
+            DispatchQueue.global(qos: .userInitiated).async { c.resume(returning: String(decoding: h.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)) }
+        }
     }
 
     /// Les valeurs passent en arguments du script, jamais dans son texte.
-    static func script(_ source: String, _ args: [String] = [], limit: Double = 300) async throws -> String {
-        let r = try await run("/usr/bin/osascript", ["-e", source, "--"] + args, limit: limit)
+    static func script(_ source: String, _ args: [String] = [], limit: Double = 300, stoppable: Bool = true) async throws -> String {
+        let r = try await run("/usr/bin/osascript", ["-e", source, "--"] + args, limit: limit, stoppable: stoppable)
         guard r.code == 0 else {
-            if r.err.contains("(-1743)") { throw ToolError("macOS n'autorise pas Logis à piloter UTM. Active-le dans Réglages Système › Confidentialité et sécurité › Automatisation › Logis.") }
+            if r.err.contains("(-1743)") { throw ToolError("macOS n'autorise pas Logis à piloter UTM. Active-le dans Réglages Système › Confidentialité et sécurité › Automatisation › Logis.", denied: true) }
             throw ToolError(r.code == -1 ? "UTM ne répond pas. Vérifie qu'aucune fenêtre de macOS n'attend ton accord." : "UTM a répondu : \(r.err)")
         }
         return r.out

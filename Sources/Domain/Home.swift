@@ -84,16 +84,25 @@ final class Home {
             awaitingSnapshot = true
             try await loadRegistries()
             try await backend.subscribe("subscribe_entities", [:]) { [weak self] e in await self?.receive(e) }
-            for type in ["entity_registry_updated", "device_registry_updated", "area_registry_updated"] {
-                try? await backend.subscribe("subscribe_events", ["event_type": .string(type)]) { [weak self] _ in await self?.scheduleReload() }
-            }
-            try? await backend.subscribe("persistent_notification/subscribe", [:]) { [weak self] e in await self?.receiveNotice(e) }
-            await loadPrefs()
-            hasCleanService = ((try? await backend.send("get_services"))?["dreame_vacuum"]["vacuum_clean_segment"].isNull) == false
-            config = (try? await backend.send("get_config")) ?? config
+            // Le reste ne dépend de rien : tout part en même temps au lieu d'attendre chaque réponse.
+            async let changes: Void = watchRegistries()
+            async let messages: Void? = try? backend.subscribe("persistent_notification/subscribe", [:]) { [weak self] e in await self?.receiveNotice(e) }
+            async let settings: Void = loadPrefs()
+            async let services = try? backend.send("get_services")
+            async let general: Void = refreshConfig()
+            _ = await (changes, messages, settings, general)
+            hasCleanService = (await services?["dreame_vacuum"]["vacuum_clean_segment"].isNull) == false
             Presence.shared.connected(self)
             await energy.refresh(self)
         } catch { show(error) }
+    }
+
+    private func watchRegistries() async {
+        await withTaskGroup(of: Void.self) { g in
+            for type in ["entity_registry_updated", "device_registry_updated", "area_registry_updated"] {
+                g.addTask { [backend, weak self] in try? await backend.subscribe("subscribe_events", ["event_type": .string(type)]) { [weak self] _ in await self?.scheduleReload() } }
+            }
+        }
     }
 
     func refreshConfig() async { config = (try? await backend.send("get_config")) ?? config }

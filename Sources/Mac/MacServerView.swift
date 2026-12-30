@@ -32,7 +32,7 @@ struct MacServerView: View {
         }
         .fixedSize(horizontal: false, vertical: true).padding(26).frame(width: 520)
         .interactiveDismissDisabled(s.isRunning)
-        .task { wifi = await MacServer.interface().wifi }
+        .task { wifi = MacServer.cards().first?.wifi == true }
         .onChange(of: s.address) { _, u in if let u { dismiss(); ready(u, s.needsAccount) } }
     }
 
@@ -42,7 +42,7 @@ struct MacServerView: View {
             Group { if active && s.isRunning { ProgressView().controlSize(.small) } else { Image(systemName: done ? "checkmark.circle.fill" : active && s.error != nil ? "xmark.circle.fill" : "circle").foregroundStyle(done ? Color.green : active && s.error != nil ? .red : .secondary) } }.frame(width: 20, height: 20)
             VStack(alignment: .leading, spacing: 3) {
                 Text(x.title).fontWeight(active ? .semibold : .regular)
-                if active || s.step == nil { Text(x.detail).font(.footnote).foregroundStyle(.secondary) }
+                if active || s.step == nil { Text(active ? s.note ?? x.detail : x.detail).font(.footnote).foregroundStyle(.secondary) }
                 if active, let p = s.progress { ProgressView(value: min(max(p, 0), 1)) }
             }
         }

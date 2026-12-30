@@ -78,7 +78,7 @@ enum EnergySource: Equatable, Sendable { case energyMeter(String), powerMeter(St
 /// Historique horaire de consommation, en Wh. Home Assistant oublie le détail après une dizaine de jours : l'app garde le sien.
 @MainActor @Observable
 final class EnergyStore {
-    private(set) var hours: [String: [Int: Double]] = [:]
+    private(set) var hours: [String: [Int: Double]] = [:] { didSet { since = Self.first(hours) } }
     private(set) var loading = false
     private(set) var updated: Date?
     var tariff: Tariff { didSet { save() } }
@@ -91,6 +91,7 @@ final class EnergyStore {
         file = folder?.appending(path: "energie.json")
         let d = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Disk.self, from: $0) }
         hours = d?.hours ?? [:]
+        since = Self.first(d?.hours ?? [:])
         tariff = d?.tariff ?? Tariff()
         custom = d?.custom ?? [:]
     }
@@ -145,38 +146,51 @@ final class EnergyStore {
         loading = true
         defer { loading = false }
         let now = Date(), nowHour = Self.hour(now)
-        for d in home.devices {
+        let jobs = home.devices.compactMap { d -> Job? in
             let src = source(d)
+            guard src != .unknown else { return nil }
             // L'heure en cours et la précédente changent encore : on les refait.
-            let last = hours[d.id]?.keys.max() ?? 0
-            let from = max(nowHour - 24 * Self.window, last - 1)
-            let start = Date(timeIntervalSince1970: Double(from) * 3600)
-            do {
-                var fresh: [Int: Double]
-                switch src {
-                case .unknown: continue
-                case .estimate(let p):
-                    let r = try await home.backend.send("history/history_during_period", [
-                        "start_time": .string(Dates.iso(start)), "entity_ids": [.string(d.primary.id)],
-                        "significant_changes_only": false, "minimal_response": false, "no_attributes": false])
-                    let rows = r[d.primary.id].array, kind = d.kind
-                    fresh = await Task.detached { Self.integrate(rows, kind, p, from: start, to: now) }.value
-                case .energyMeter(let id), .powerMeter(let id):
-                    let power = if case .powerMeter = src { true } else { false }
-                    let r = try await home.backend.send("recorder/statistics_during_period", [
-                        "start_time": .string(Dates.iso(start)), "statistic_ids": [.string(id)], "period": "hour",
-                        "types": [power ? "mean" : "change"], "units": power ? ["power": "W"] : ["energy": "Wh"]])
-                    fresh = [:]
-                    for x in r[id].array {
-                        guard let t = x["start"].double, let v = x[power ? "mean" : "change"].double else { continue }
-                        fresh[Int(t / 3_600_000)] = max(0, v)
-                    }
-                }
-                hours[d.id, default: [:]].merge(fresh) { $1 }
-            } catch { if !(error is CancellationError) { continue } else { return } }
+            return Job(device: d.id, entity: d.primary.id, kind: d.kind, source: src, from: max(nowHour - 24 * Self.window, (hours[d.id]?.keys.max() ?? 0) - 1))
         }
+        let backend = home.backend
+        // Quatre appareils à la fois, puis un seul affichage à la fin.
+        let fresh = await withTaskGroup(of: (String, [Int: Double]?).self) { g in
+            var left = jobs[...], out: [String: [Int: Double]] = [:]
+            func next() { if let j = left.popFirst() { g.addTask { (j.device, try? await Self.fetch(j, backend, now)) } } }
+            for _ in 0..<4 { next() }
+            while let (id, h) = await g.next() { out[id] = h; next() }
+            return out
+        }
+        if !fresh.isEmpty {
+            var all = hours
+            for (id, h) in fresh { all[id, default: [:]].merge(h) { $1 } }
+            hours = all
+        }
+        if Task.isCancelled { save(); return }
         updated = now
         save()
+    }
+
+    private struct Job: Sendable { let device: String, entity: String, kind: DeviceKind, source: EnergySource, from: Int }
+
+    nonisolated private static func fetch(_ j: Job, _ backend: any HABackend, _ now: Date) async throws -> [Int: Double] {
+        let start = Date(timeIntervalSince1970: Double(j.from) * 3600)
+        switch j.source {
+        case .unknown: return [:]
+        case .estimate(let p):
+            let r = try await backend.send("history/history_during_period", [
+                "start_time": .string(Dates.iso(start)), "entity_ids": [.string(j.entity)],
+                "significant_changes_only": false, "minimal_response": false, "no_attributes": false])
+            return integrate(r[j.entity].array, j.kind, p, from: start, to: now)
+        case .energyMeter(let id), .powerMeter(let id):
+            let power = if case .powerMeter = j.source { true } else { false }
+            let r = try await backend.send("recorder/statistics_during_period", [
+                "start_time": .string(Dates.iso(start)), "statistic_ids": [.string(id)], "period": "hour",
+                "types": [power ? "mean" : "change"], "units": power ? ["power": "W"] : ["energy": "Wh"]])
+            return r[id].array.reduce(into: [:]) { out, x in
+                if let t = x["start"].double, let v = x[power ? "mean" : "change"].double { out[Int(t / 3_600_000)] = max(0, v) }
+            }
+        }
     }
 
     /// Additionne la puissance de chaque état entre deux changements, heure par heure.
@@ -203,26 +217,45 @@ final class EnergyStore {
 
     func bars(_ devices: [Device], in range: DateInterval, by unit: Calendar.Component) -> [Bar] {
         let cal = Calendar.current
+        // Le calendrier est lent : on ne l'interroge qu'une fois par barre, pour tous les appareils à la fois.
+        var slots: [(hour: Int, start: Date, price: Double)] = []
+        var current: DateInterval?
+        for k in span(range) {
+            let t = Date(timeIntervalSince1970: Double(k) * 3600)
+            if current.map({ t >= $0.end }) ?? true { current = cal.dateInterval(of: unit, for: t) }
+            if let c = current { slots.append((k, c.start, tariff.price(at: t, cal))) }
+        }
         var out: [Bar] = []
         for d in devices {
             guard let h = hours[d.id] else { continue }
             var sum: [Date: Total] = [:]
-            for k in Self.hour(range.start)...Self.hour(range.end) {
-                guard let wh = h[k] else { continue }
-                let t = Date(timeIntervalSince1970: Double(k) * 3600)
-                guard t >= range.start, t < range.end, let b = cal.dateInterval(of: unit, for: t)?.start else { continue }
-                sum[b, default: Total()].wh += wh
-                sum[b, default: Total()].cost += wh / 1000 * tariff.price(at: t)
+            for s in slots {
+                guard let wh = h[s.hour] else { continue }
+                sum[s.start, default: Total()].wh += wh
+                sum[s.start, default: Total()].cost += wh / 1000 * s.price
             }
             out += sum.map { Bar(date: $0.key, device: d.name, wh: $0.value.wh, cost: $0.value.cost) }
         }
         return out.sorted { ($0.date, $0.device) < ($1.date, $1.device) }
     }
 
-    func total(_ d: Device, in range: DateInterval) -> Total {
-        bars([d], in: range, by: .day).reduce(into: Total()) { $0.wh += $1.wh; $0.cost += $1.cost }
+    /// Les heures connues qui commencent dans la période.
+    private func span(_ range: DateInterval) -> Range<Int> {
+        let first = Int((range.start.timeIntervalSince1970 / 3600).rounded(.up)), end = Int((range.end.timeIntervalSince1970 / 3600).rounded(.up))
+        let from = max(first, since.map(Self.hour) ?? first), to = min(end, Self.hour(Date()) + 1)
+        return from..<max(from, to)
     }
 
+    func totals(_ devices: [Device], in range: DateInterval) -> [String: Total] {
+        let cal = Calendar.current, slots = span(range).map { ($0, tariff.price(at: Date(timeIntervalSince1970: Double($0) * 3600), cal)) }
+        return devices.reduce(into: [:]) { out, d in
+            guard let h = hours[d.id] else { return }
+            out[d.id] = slots.reduce(into: Total()) { t, s in if let wh = h[s.0] { t.wh += wh; t.cost += wh / 1000 * s.1 } }
+        }
+    }
+    func total(_ d: Device, in range: DateInterval) -> Total { totals([d], in: range)[d.id] ?? Total() }
+
     /// Première heure connue, tous appareils confondus.
-    var since: Date? { hours.values.compactMap { $0.keys.min() }.min().map { Date(timeIntervalSince1970: Double($0) * 3600) } }
+    private(set) var since: Date?
+    private static func first(_ h: [String: [Int: Double]]) -> Date? { h.values.compactMap { $0.keys.min() }.min().map { Date(timeIntervalSince1970: Double($0) * 3600) } }
 }

@@ -33,9 +33,37 @@ final class UnitTests: XCTestCase {
     func testMacServerParsing() {
         XCTAssertEqual(MacServer.usableIP("172.30.32.1\n172.30.232.1\nfe80::1\n127.0.0.1\n192.168.1.42"), "192.168.1.42")
         XCTAssertNil(MacServer.usableIP("169.254.3.4 fd00::1")); XCTAssertEqual(MacServer.usableIP("172.30.5.6"), "172.30.5.6")
-        XCTAssertEqual(MacServer.pick(route: "  interface: en7\n", order: "") { _ in false }, "en7")
-        let order = "(1) VPN\n(Hardware Port: x, Device: )\n(2) USB LAN\n(Hardware Port: USB, Device: en5)\n(3) Wi-Fi\n(Hardware Port: Wi-Fi, Device: en0)"
-        XCTAssertEqual(MacServer.pick(route: "interface: utun4", order: order) { $0 == "en0" }, "en0")
+    }
+
+    /// Le cas qui bloquait l'installation : VPN actif, prise Ethernet branchée sans box, vrai réseau en Wi-Fi.
+    func testPicksTheCardThatReachesTheBox() {
+        typealias L = MacServer.Link
+        let vpn = L(service: "V", name: "utun5", addresses: ["10.2.0.2"], router: "10.2.0.2"), dead = L(service: "E", name: "en0", addresses: ["169.254.188.225"], router: nil)
+        let wifi = L(service: "W", name: "en1", addresses: ["192.168.1.67"], router: "192.168.1.1"), wired = L(service: "E", name: "en0", addresses: ["192.168.1.30"], router: "192.168.1.1")
+        let order = ["E", "W", "V"]
+        XCTAssertEqual(MacServer.usable([vpn, wifi, dead], order: order), ["en1"])
+        XCTAssertEqual(MacServer.usable([vpn, wifi, wired], order: order), ["en0", "en1"])
+        XCTAssertEqual(MacServer.usable([vpn, dead], order: order), [])
+        XCTAssertEqual(MacServer.usable([L(service: "E", name: "en0", addresses: ["169.254.1.2"], router: "192.168.1.1")], order: order), [])
+        XCTAssertFalse(MacServer.cards().contains { !$0.name.hasPrefix("en") })
+    }
+
+    /// Avant la 1.1.3, l'attente se figeait pour toujours après 10 à 30 programmes.
+    func testManyToolsNeverHang() async throws {
+        try await HAClient.withTimeout(60) {
+            try await withThrowingTaskGroup(of: Void.self) { g in
+                for _ in 0..<4 { g.addTask { for _ in 0..<250 { let r = try await Tool.run("/usr/bin/true", []); XCTAssertEqual(r.code, 0) } } }
+                try await g.waitForAll()
+            }
+        }
+    }
+
+    func testStoppingAScriptIsImmediate() async throws {
+        let t = Task { try await Tool.script("delay 30") }, start = Date()
+        try await Task.sleep(for: .milliseconds(400)); t.cancel()
+        do { _ = try await t.value; XCTFail() } catch { XCTAssertTrue(error is CancellationError, "\(error)") }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 3)
+        do { _ = try await Tool.run("/n/existe/pas", []); XCTFail() } catch {}
     }
 
     func testToolsReportFailures() async throws {

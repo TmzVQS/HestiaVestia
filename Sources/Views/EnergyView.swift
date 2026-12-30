@@ -12,9 +12,9 @@ struct EnergyView: View {
     @State private var range = Range.week
     @State private var offset = 0
     @State private var euros = false
-    @State private var picked: Date?
 
-    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.locale = Labels.fr; c.firstWeekday = 2; return c }
+    fileprivate static let cal: Calendar = { var c = Calendar(identifier: .gregorian); c.locale = Labels.fr; c.firstWeekday = 2; return c }()
+    private var cal: Calendar { Self.cal }
     private func interval(_ o: Int) -> DateInterval {
         let d = cal.date(byAdding: range.unit, value: o, to: Date()) ?? Date()
         return cal.dateInterval(of: range.unit, for: d) ?? DateInterval(start: d, duration: 86_400)
@@ -30,14 +30,14 @@ struct EnergyView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Picker("Période", selection: $range) { ForEach(Range.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden()
-                    .onChange(of: range) { offset = 0; picked = nil }
+                    .onChange(of: range) { offset = 0 }
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Button("Période précédente", systemImage: "chevron.left") { offset -= 1; picked = nil }.disabled(span.start <= (store.since ?? Date()))
+                        Button("Période précédente", systemImage: "chevron.left") { offset -= 1 }.disabled(span.start <= (store.since ?? Date()))
                         Spacer()
                         Text(title(span)).font(.subheadline.weight(.semibold))
                         Spacer()
-                        Button("Période suivante", systemImage: "chevron.right") { offset += 1; picked = nil }.disabled(offset >= 0)
+                        Button("Période suivante", systemImage: "chevron.right") { offset += 1 }.disabled(offset >= 0)
                     }
                     .labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle)
                     HStack(alignment: .firstTextBaseline) {
@@ -83,7 +83,7 @@ struct EnergyView: View {
         let elapsed = offset == 0 ? Date().timeIntervalSince(cur.start) : cur.duration
         let before = DateInterval(start: p.start, duration: min(elapsed, p.duration))
         if let s = home.energy.since, s <= p.start, elapsed > 3600 {
-            let wh = known.map { home.energy.total($0, in: before).wh }.reduce(0, +)
+            let wh = home.energy.totals(known, in: before).values.map(\.wh).reduce(0, +)
             if wh > 0 {
                 let d = Int(((total.wh - wh) / wh * 100).rounded())
                 Label(d == 0 ? "Comme la période d'avant" : "\(abs(d)) % de \(d < 0 ? "moins" : "plus") que la période d'avant", systemImage: d <= 0 ? "arrow.down.right" : "arrow.up.right")
@@ -97,44 +97,8 @@ struct EnergyView: View {
             VStack(spacing: 8) { if home.energy.loading { ProgressView() }; Text(home.energy.loading ? "Lecture de l'historique…" : "Rien d'enregistré sur cette période.").font(.subheadline).foregroundStyle(.secondary) }.frame(maxWidth: .infinity, minHeight: 200)
         } else {
             let names = home.devices.map(\.name).filter { n in bars.contains { $0.device == n } }
-            Chart {
-                ForEach(bars) { b in
-                    BarMark(x: .value("Date", b.date, unit: range.bar), y: .value(euros ? "Coût" : "Énergie", euros ? b.cost : b.wh / 1000))
-                        .foregroundStyle(by: .value("Appareil", b.device)).cornerRadius(3)
-                        .opacity(picked == nil || cal.isDate(b.date, equalTo: picked!, toGranularity: range.bar) ? 1 : 0.35)
-                }
-                if let picked, let start = cal.dateInterval(of: range.bar, for: picked)?.start {
-                    let sel = bars.filter { cal.isDate($0.date, equalTo: picked, toGranularity: range.bar) }
-                    if !sel.isEmpty {
-                        RuleMark(x: .value("Choix", start, unit: range.bar)).foregroundStyle(.clear).annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                            VStack(spacing: 0) {
-                                Text(label(start)).font(.caption2).foregroundStyle(.secondary)
-                                Text(euros ? Labels.euros(sel.map(\.cost).reduce(0, +)) : Labels.energy(sel.map(\.wh).reduce(0, +))).font(.caption.weight(.semibold))
-                            }.padding(.horizontal, 10).padding(.vertical, 5).background(.regularMaterial, in: .rect(cornerRadius: 10))
-                        }
-                    }
-                }
-            }
-            .chartXSelection(value: $picked)
-            .chartXScale(domain: span.start...span.end)
-            .chartForegroundStyleScale(domain: names, range: palette(names))
-            .chartXAxis {
-                switch range {
-                case .day: AxisMarks(values: .stride(by: .hour, count: 6)) { AxisGridLine(); AxisValueLabel(format: .dateTime.hour().locale(Labels.fr)) }
-                case .week: AxisMarks(values: .stride(by: .day)) { AxisValueLabel(format: .dateTime.weekday(.abbreviated).locale(Labels.fr), centered: true) }
-                case .month: AxisMarks(values: .stride(by: .day, count: 7)) { AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Labels.fr)) }
-                case .year: AxisMarks(values: .stride(by: .month)) { AxisValueLabel(format: .dateTime.month(.narrow).locale(Labels.fr), centered: true) }
-                }
-            }
-            .chartYAxis { AxisMarks { v in AxisGridLine(); AxisValueLabel { if let d = v.as(Double.self) { Text(euros ? Labels.euros(d) : "\(d.formatted(.number.precision(.fractionLength(0...2)).locale(Labels.fr))) kWh") } } } }
-            .chartLegend(position: .bottom, alignment: .leading, spacing: 10)
-            .frame(height: 260)
+            EnergyChart(bars: bars, span: span, range: range, euros: euros, names: names, colors: palette(names)).id("\(range.rawValue)|\(offset)")
         }
-    }
-
-    private func label(_ d: Date) -> String {
-        let f = Date.FormatStyle(locale: Labels.fr)
-        return switch range { case .day: d.formatted(f.hour()); case .year: d.formatted(f.month(.wide)); default: d.formatted(f.weekday(.abbreviated).day().month(.abbreviated)) }
     }
 
     private static let colors: [Color] = [.orange, .teal, .blue, .purple, .pink, .green, .brown, .indigo, .mint, .red]
@@ -145,7 +109,8 @@ struct EnergyView: View {
     }
 
     @ViewBuilder private func list(_ known: [Device], _ span: DateInterval, _ total: EnergyStore.Total) -> some View {
-        let rows = known.map { ($0, home.energy.total($0, in: span)) }.sorted { $0.1.wh > $1.1.wh }
+        let sums = home.energy.totals(known, in: span)
+        let rows = known.map { ($0, sums[$0.id] ?? .init()) }.sorted { $0.1.wh > $1.1.wh }
         VStack(alignment: .leading, spacing: 0) {
             Text("Par appareil").font(.headline).padding(.bottom, 6)
             ForEach(Array(rows.enumerated()), id: \.element.0.id) { i, r in
@@ -184,5 +149,57 @@ struct EnergyView: View {
             if let s = home.energy.since { Text("Historique depuis le \(s.formatted(Date.FormatStyle(locale: Labels.fr).day().month(.wide).year())). Ouvre Logis au moins une fois tous les dix jours pour ne pas avoir de trou.") }
         }
         .font(.footnote).foregroundStyle(.secondary)
+    }
+}
+
+/// À part : suivre la souris ou le doigt ne recalcule pas le reste de l'écran.
+private struct EnergyChart: View {
+    let bars: [EnergyStore.Bar]
+    let span: DateInterval
+    let range: EnergyView.Range
+    let euros: Bool
+    let names: [String]
+    let colors: [Color]
+    @State private var picked: Date?
+    private var cal: Calendar { EnergyView.cal }
+
+    var body: some View {
+        Chart {
+            ForEach(bars) { b in
+                BarMark(x: .value("Date", b.date, unit: range.bar), y: .value(euros ? "Coût" : "Énergie", euros ? b.cost : b.wh / 1000))
+                    .foregroundStyle(by: .value("Appareil", b.device)).cornerRadius(3)
+                    .opacity(picked == nil || cal.isDate(b.date, equalTo: picked!, toGranularity: range.bar) ? 1 : 0.35)
+            }
+            if let picked, let start = cal.dateInterval(of: range.bar, for: picked)?.start {
+                let sel = bars.filter { cal.isDate($0.date, equalTo: picked, toGranularity: range.bar) }
+                if !sel.isEmpty {
+                    RuleMark(x: .value("Choix", start, unit: range.bar)).foregroundStyle(.clear).annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        VStack(spacing: 0) {
+                            Text(label(start)).font(.caption2).foregroundStyle(.secondary)
+                            Text(euros ? Labels.euros(sel.map(\.cost).reduce(0, +)) : Labels.energy(sel.map(\.wh).reduce(0, +))).font(.caption.weight(.semibold))
+                        }.padding(.horizontal, 10).padding(.vertical, 5).background(.regularMaterial, in: .rect(cornerRadius: 10))
+                    }
+                }
+            }
+        }
+        .chartXSelection(value: $picked)
+        .chartXScale(domain: span.start...span.end)
+        .chartForegroundStyleScale(domain: names, range: colors)
+        .chartXAxis {
+            switch range {
+            case .day: AxisMarks(values: .stride(by: .hour, count: 6)) { AxisGridLine(); AxisValueLabel(format: .dateTime.hour().locale(Labels.fr)) }
+            case .week: AxisMarks(values: .stride(by: .day)) { AxisValueLabel(format: .dateTime.weekday(.abbreviated).locale(Labels.fr), centered: true) }
+            case .month: AxisMarks(values: .stride(by: .day, count: 7)) { AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(Labels.fr)) }
+            case .year: AxisMarks(values: .stride(by: .month)) { AxisValueLabel(format: .dateTime.month(.narrow).locale(Labels.fr), centered: true) }
+            }
+        }
+        .chartYAxis { AxisMarks { v in AxisGridLine(); AxisValueLabel { if let d = v.as(Double.self) { Text(euros ? Labels.euros(d) : "\(d.formatted(.number.precision(.fractionLength(0...2)).locale(Labels.fr))) kWh") } } } }
+        .chartLegend(position: .bottom, alignment: .leading, spacing: 10)
+        .frame(height: 260)
+    }
+
+    private func label(_ d: Date) -> String {
+        let f = Date.FormatStyle(locale: Labels.fr)
+        return switch range { case .day: d.formatted(f.hour()); case .year: d.formatted(f.month(.wide)); default: d.formatted(f.weekday(.abbreviated).day().month(.abbreviated)) }
     }
 }

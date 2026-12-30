@@ -2,6 +2,7 @@
 import AppKit
 import Security
 import ServiceManagement
+import SystemConfiguration
 
 /// Installe Home Assistant sur ce Mac, dans une machine virtuelle UTM, avec les mêmes réglages que l'installateur officiel.
 @MainActor @Observable
@@ -35,6 +36,8 @@ final class MacServer {
 
     private(set) var step: Step?
     private(set) var progress: Double?
+    /// Ce que Logis est en train de corriger, affiché sous l'étape.
+    private(set) var note: String?
     private(set) var error: String?
     private(set) var address: URL?
     private(set) var needsAccount = false
@@ -67,16 +70,16 @@ final class MacServer {
 
     func start() {
         guard work == nil else { return }
-        error = nil; address = nil; progress = nil
+        error = nil; address = nil; progress = nil; note = nil
         let awake = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated], reason: "Installation de Home Assistant")
         work = Task {
             defer { ProcessInfo.processInfo.endActivity(awake); work = nil }
             do { try await install() } catch is CancellationError {} catch { self.error = error.localizedDescription }
         }
     }
-    func cancel() { work?.cancel(); step = nil; error = nil }
+    func cancel() { work?.cancel(); step = nil; error = nil; note = nil }
 
-    private func enter(_ s: Step) throws { try Task.checkCancellation(); step = s; progress = nil }
+    private func enter(_ s: Step) throws { try Task.checkCancellation(); step = s; progress = nil; note = nil }
     private func report() -> @Sendable (Double) -> Void { { p in Task { @MainActor in self.progress = p } } }
 
     private var folder: URL {
@@ -99,18 +102,21 @@ final class MacServer {
         if let v = vm, try await Tool.script(Script.exists, [v]) != "true" { vm = nil }
         if vm == nil { let v = try await Tool.script(Script.find, [Self.vmName]); vm = v.isEmpty ? nil : v }
         if vm == nil {
+            guard Self.cards().first != nil else { throw Self.offline }
             try enter(.image)
             let disk = try await image()
             try enter(.machine)
             let cores = min(4, max(2, ProcessInfo.processInfo.processorCount / 2)), memory = ProcessInfo.processInfo.physicalMemory >= 16 << 30 ? 4096 : 2048
-            vm = try await Tool.script(Script.create, [Self.vmName, disk.path, await Self.interface().name, String(cores), String(memory)], limit: 600)
+            guard let card = Self.cards().first else { throw Self.offline }
+            vm = try await Tool.script(Script.create, [Self.vmName, disk.path, card.name, String(cores), String(memory)], limit: 600, stoppable: false)
             // UTM a copié le disque.
             try? FileManager.default.removeItem(at: folder)
         }
         guard let vm, !vm.isEmpty else { throw ToolError("UTM n'a pas créé la machine.") }
         vmID = vm
         try enter(.start)
-        if try await Tool.script(Script.status, [vm]) != "started" { _ = try await Tool.script(Script.start, [vm]) }
+        try await plugIn(vm)
+        if ["stopped", "paused"].contains(try await Tool.script(Script.status, [vm], limit: 60)) { _ = try await Tool.script(Script.start, [vm]) }
         let ip = try await findAddress(vm)
         try enter(.install)
         try await waitReady(ip)
@@ -118,28 +124,69 @@ final class MacServer {
         ServerKeeper.shared.openAtLogin = true
     }
 
+    private static let offline = ToolError("Ce Mac n'est relié à aucune box. Connecte-le au Wi-Fi ou en Ethernet, puis réessaie.")
+
+    /// Remet le serveur sur la bonne carte réseau : l'ancienne peut être débranchée, ou n'avoir jamais mené à la box.
+    private func plugIn(_ vm: String) async throws {
+        let read: String
+        // Un réglage illisible n'empêche pas d'essayer : le serveur a peut-être déjà le bon réseau.
+        do { read = try await Tool.script(Script.network, [vm], limit: 60) } catch let e as ToolError where !e.denied { return }
+        let now = read.split(separator: "\n", omittingEmptySubsequences: false).map(String.init), cards = Self.cards()
+        guard let card = cards.first else { throw Self.offline }
+        guard now.count == 2, now[0] == "bridged", !["", "missing value"].contains(now[1]), !cards.contains(where: { $0.name == now[1] }) else { return }
+        note = "Il était branché sur une prise sans box. Logis le passe sur \(card.wifi ? "le Wi-Fi" : "l'Ethernet")…"
+        if try await Tool.script(Script.status, [vm], limit: 60) != "stopped" {
+            // Demande d'extinction normale, jamais forcée : le disque du serveur reste sain.
+            _ = try await Tool.script(Script.stop, [vm], limit: 60)
+            let end = Date().addingTimeInterval(120)
+            while try await Tool.script(Script.status, [vm], limit: 60) != "stopped" {
+                guard Date() < end else { throw ToolError("Le serveur doit s'éteindre pour changer de réseau, et il ne répond pas. Éteins « \(Self.vmName) » dans UTM, puis réessaie.") }
+                try await Task.sleep(for: .seconds(2))
+            }
+        }
+        _ = try await Tool.script(Script.move, [vm, card.name], limit: 60, stoppable: false)
+    }
+
     private func findAddress(_ vm: String) async throws -> URL {
-        for _ in 0..<150 {
-            try Task.checkCancellation()
-            if let u = await Self.address(of: vm) { return u }
+        // Une vraie durée, et non un nombre d'essais : chaque question peut elle-même attendre.
+        let start = Date()
+        var answered: Date?, last: Error?
+        while Date().timeIntervalSince(start) < 300 {
+            do {
+                if let u = Self.url(try await Tool.script(Script.address, [vm], limit: 15)) { return u }
+                if answered == nil { answered = Date() }
+            } catch let e as ToolError {
+                if e.denied { throw e }
+                last = e
+            }
+            // Il a démarré, mais la box ne lui a rien donné.
+            if let answered, Date().timeIntervalSince(answered) > 90 { break }
             try await Task.sleep(for: .seconds(2))
         }
-        let wifi = await Self.interface().wifi
-        throw ToolError("Le serveur tourne, mais ta box ne lui a pas donné d'adresse." + (wifi ? " Ce Mac est en Wi-Fi : branche-le en Ethernet, puis réessaie." : " Redémarre la box, puis réessaie."))
+        if answered != nil { throw noAddress() }
+        throw ToolError("Le serveur n'a pas fini de démarrer au bout de 5 minutes. Réessaie ; si ça recommence, regarde sa fenêtre dans UTM." + (last.map { " (\($0.localizedDescription))" } ?? ""))
+    }
+
+    private func noAddress() -> ToolError {
+        let wifi = Self.cards().first?.wifi == true
+        return ToolError("Le serveur tourne, mais ta box ne lui a pas donné d'adresse." + (Self.vpn ? " Un VPN est actif sur ce Mac : coupe-le, puis réessaie." : wifi ? " Ce Mac est en Wi-Fi : branche-le en Ethernet, puis réessaie." : " Redémarre la box, puis réessaie."))
     }
 
     private func waitReady(_ base: URL) async throws {
         let end = Date().addingTimeInterval(3600)
-        var trouble = 0
+        var trouble = 0, heard = Date()
         while Date() < end {
             try Task.checkCancellation()
-            switch await HASetup(base: base).phase() {
+            let phase = await HASetup(base: base).phase()
+            if phase != .silent { heard = Date() }
+            switch phase {
             case .needsAccount(let u): address = u; needsAccount = true; return
             case .ready(let u): address = u; needsAccount = false; return
             case .installing(let p): progress = p; trouble = 0
             // Le superviseur réessaie seul : on n'abandonne qu'après cinq minutes.
             case .problem(let t): trouble += 1; if trouble > 100 { throw ToolError(t) }
-            case .silent: break
+            case .silent:
+                if Date().timeIntervalSince(heard) > 600 { throw ToolError("Le serveur a l'adresse \(base.host() ?? ""), mais ce Mac n'arrive pas à le joindre." + (Self.vpn ? " Un VPN est actif : coupe-le ou autorise-lui le réseau local, puis réessaie." : " Réessaie dans quelques minutes.")) }
             }
             try await Task.sleep(for: .seconds(3))
         }
@@ -213,10 +260,7 @@ final class MacServer {
 
     // MARK: Réseau
 
-    nonisolated static func address(of vm: String) async -> URL? {
-        guard let out = try? await Tool.script(Script.address, [vm], limit: 20) else { return nil }
-        return usableIP(out).flatMap { HAAddress.parse("http://\($0):80") }.flatMap(HAAddress.origin)
-    }
+    nonisolated static func url(_ list: String) -> URL? { usableIP(list).flatMap { HAAddress.parse("http://\($0):80") }.flatMap(HAAddress.origin) }
 
     /// Le serveur liste aussi ses réseaux internes, injoignables depuis la maison.
     nonisolated static func usableIP(_ list: String) -> String? {
@@ -227,20 +271,39 @@ final class MacServer {
         }
     }
 
-    /// La carte réseau à partager : celle qui mène à Internet, jamais un VPN.
-    nonisolated static func interface() async -> (name: String, wifi: Bool) {
-        func out(_ p: String, _ a: [String]) async -> String { (try? await Tool.run(p, a, limit: 10))?.out ?? "" }
-        let route = await out("/sbin/route", ["-n", "get", "default"]), order = await out("/usr/sbin/networksetup", ["-listnetworkserviceorder"]), ports = await out("/usr/sbin/networksetup", ["-listallhardwareports"])
-        var name = pick(route: route, order: "") { _ in false }
-        if name == nil {
-            for d in devices(order) where !(await out("/usr/sbin/ipconfig", ["getifaddr", d])).isEmpty { name = d; break }
+    struct Card: Equatable, Sendable { let name: String; let wifi: Bool }
+    struct Link: Equatable, Sendable { let service: String; let name: String; let addresses: [String]; let router: String? }
+
+    /// Les cartes réseau reliées à une box, dans l'ordre de préférence de macOS.
+    /// Un VPN ne compte pas, une prise branchée mais sans box non plus : elle n'a qu'une adresse 169.254.
+    nonisolated static func usable(_ links: [Link], order: [String]) -> [String] {
+        links.filter { l in
+            guard l.name.wholeMatch(of: /en\d+/) != nil, let r = l.router, !r.isEmpty else { return false }
+            return l.addresses.contains { !$0.hasPrefix("169.254.") && $0 != r }
         }
-        let n = name ?? "en0"
-        return (n, ports.contains(try! Regex("Hardware Port: (Wi-Fi|AirPort)\\s+Device: \(n)\\b")))
+        .sorted { a, b in
+            let x = order.firstIndex(of: a.service) ?? .max, y = order.firstIndex(of: b.service) ?? .max
+            return x == y ? a.name.localizedStandardCompare(b.name) == .orderedAscending : x < y
+        }
+        .map(\.name)
     }
-    nonisolated static func devices(_ order: String) -> [String] { order.matches(of: /Device: (en\d+)\)/).map { String($0.1) } }
-    nonisolated static func pick(route: String, order: String, up: (String) -> Bool) -> String? {
-        route.firstMatch(of: /interface: (en\d+)\b/).map { String($0.1) } ?? devices(order).first(where: up)
+
+    nonisolated static func cards() -> [Card] {
+        guard let store = SCDynamicStoreCreate(nil, "Logis" as CFString, nil, nil) else { return [] }
+        let all = SCDynamicStoreCopyMultiple(store, nil, ["State:/Network/Service/[^/]+/IPv4"] as CFArray) as? [String: [String: Any]] ?? [:]
+        let links = all.compactMap { k, v -> Link? in
+            let p = k.split(separator: "/")
+            guard p.count == 5, let n = v["InterfaceName"] as? String else { return nil }
+            return Link(service: String(p[3]), name: n, addresses: v["Addresses"] as? [String] ?? [], router: v["Router"] as? String)
+        }
+        let order = (SCDynamicStoreCopyValue(store, "Setup:/Network/Global/IPv4" as CFString) as? [String: Any])?["ServiceOrder"] as? [String] ?? []
+        let radio = Set((SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] ?? []).filter { SCNetworkInterfaceGetInterfaceType($0) == kSCNetworkInterfaceTypeIEEE80211 }.compactMap { SCNetworkInterfaceGetBSDName($0) as String? })
+        return usable(links, order: order).map { Card(name: $0, wifi: radio.contains($0)) }
+    }
+
+    nonisolated static var vpn: Bool {
+        guard let store = SCDynamicStoreCreate(nil, "Logis" as CFString, nil, nil), let g = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any] else { return false }
+        return ["utun", "ppp", "ipsec"].contains { (g["PrimaryInterface"] as? String)?.hasPrefix($0) == true }
     }
 
     enum Script {
@@ -249,6 +312,29 @@ final class MacServer {
         static let find = "on run {vmName}\n\(app)\nif exists virtual machine named vmName then return id of virtual machine named vmName\nreturn \"\"\nend tell\nend run"
         static let status = "on run {vmId}\n\(app)\nreturn (status of virtual machine id vmId) as text\nend tell\nend run"
         static let start = "on run {vmId}\n\(app)\nstart virtual machine id vmId\nend tell\nend run"
+        static let stop = "on run {vmId}\n\(app)\nstop virtual machine id vmId by request\nend tell\nend run"
+        static let network = """
+        on run {vmId}
+        \(app)
+        set l to network interfaces of (configuration of virtual machine id vmId)
+        if (count of l) is 0 then return ""
+        set n to item 1 of l
+        return ((mode of n) as text) & linefeed & (host interface of n)
+        end tell
+        end run
+        """
+        static let move = """
+        on run {vmId, card}
+        \(app)
+        set vm to virtual machine id vmId
+        set c to configuration of vm
+        set l to network interfaces of c
+        set host interface of item 1 of l to card
+        set network interfaces of c to l
+        update configuration of vm with c
+        end tell
+        end run
+        """
         static let address = "on run {vmId}\n\(app)\nset l to query ip virtual machine id vmId\nset AppleScript's text item delimiters to linefeed\nreturn l as text\nend tell\nend run"
         /// Repris de l'installateur officiel de Home Assistant (Apache 2.0) : UEFI, accélération matérielle, réseau partagé avec la maison.
         static let create = """
@@ -296,10 +382,12 @@ final class ServerKeeper {
     }
 
     private func check(_ vm: String) async {
+        // L'installation éteint et rallume elle-même le serveur.
+        if MacServer.shared.isRunning { return }
         do {
             try await MacServer.wakeUTM()
             let s = try await Tool.script(MacServer.Script.status, [vm], limit: 60)
-            if s == "stopped" { state = .starting; _ = try await Tool.script(MacServer.Script.start, [vm]) } else if s == "started" { state = .running } else { state = .starting }
+            if s == "stopped" { state = .starting; _ = try await Tool.script(MacServer.Script.start, [vm]); state = .running } else if s == "started" { state = .running } else { state = .starting }
         } catch { state = .failed(error.localizedDescription) }
     }
 }

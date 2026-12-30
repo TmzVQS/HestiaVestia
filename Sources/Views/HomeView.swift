@@ -4,7 +4,6 @@ struct HomeView: View {
     @Environment(Home.self) private var home
     @Environment(Nav.self) private var nav
     @State private var newAmbiance = false
-    @State private var allInsights = false
 
     var body: some View {
         ScrollView {
@@ -13,9 +12,9 @@ struct HomeView: View {
                 if case .offline(let e) = home.status { OfflineCard(error: e) }
                 SetupCard()
                 ForEach(home.notices) { n in NoticeCard(notice: n) }
-                insights
-                ambiances
-                devices
+                InsightsCard()
+                AmbianceRow { newAmbiance = true }
+                DeviceSections()
             }
             .padding(.horizontal).padding(.bottom, 30)
             .column()
@@ -39,8 +38,13 @@ struct HomeView: View {
         .sheet(isPresented: $newAmbiance) { AmbianceEditor() }
         .refreshable { await home.backend.wake(); await home.energy.refresh(home, force: true) }
     }
+}
 
-    @ViewBuilder private var insights: some View {
+// Trois vues à part : une mesure qui change ne redessine plus tout l'accueil.
+private struct InsightsCard: View {
+    @Environment(Home.self) private var home
+    @State private var allInsights = false
+    var body: some View {
         let all = home.insights
         if !all.isEmpty {
             VStack(spacing: 0) {
@@ -57,18 +61,26 @@ struct HomeView: View {
             .background(Color.tile, in: .rect(cornerRadius: 22))
         }
     }
+}
 
-    @ViewBuilder private var ambiances: some View {
+private struct AmbianceRow: View {
+    @Environment(Home.self) private var home
+    let create: () -> Void
+    var body: some View {
         if !home.ambiances.isEmpty {
-            SectionTitle("Ambiances") { Button("Créer") { newAmbiance = true }.buttonStyle(.borderless) }
+            SectionTitle("Ambiances") { Button("Créer", action: create).buttonStyle(.borderless) }
             ScrollView(.horizontal) {
                 HStack(spacing: 10) { ForEach(home.ambiances) { AmbianceButton(scene: $0) } }
             }
             .scrollIndicators(.hidden).scrollClipDisabled()
         }
     }
+}
 
-    @ViewBuilder private var devices: some View {
+private struct DeviceSections: View {
+    @Environment(Home.self) private var home
+    @Environment(Nav.self) private var nav
+    var body: some View {
         let open: (Device) -> Void = { nav.open($0) }
         let fav = home.prefs.favorites.compactMap { home.device($0) }
         if !fav.isEmpty {
