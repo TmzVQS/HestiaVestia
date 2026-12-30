@@ -1,0 +1,350 @@
+import SwiftUI
+
+/// L'état de la maison, partagé par tous les écrans.
+@MainActor @Observable
+final class Home {
+    private(set) var entities: [String: Entity] = [:]
+    private(set) var devices: [Device] = []
+    private(set) var areas: [Area] = []
+    private(set) var scenarios: [Scenario] = []
+    private(set) var foreignAutomations: [Entity] = []
+    private(set) var ambiances: [Entity] = []
+    private(set) var persons: [Entity] = []
+    private(set) var zones: [Entity] = []
+    private(set) var status: ConnectionStatus = .connecting
+    private(set) var loaded = false
+    private(set) var isAdmin = true
+    private(set) var userID = ""
+    private(set) var config = JSON.null
+    private(set) var notices: [Notice] = []
+    private(set) var hasCleanService = false
+    var toast: Toast?
+    var prefs = Prefs() { didSet { if prefs != oldValue && prefsReady { savePrefs() } } }
+    @ObservationIgnored private var prefsReady = false
+    @ObservationIgnored private var prefsTask: Task<Void, Never>?
+
+    struct Notice: Identifiable, Equatable { let id: String; let title: String; let message: String; let date: Date }
+    struct Toast: Identifiable, Equatable { let id = UUID(); let text: String; let isError: Bool }
+
+    @ObservationIgnored let backend: any HABackend
+    @ObservationIgnored private var infos: [String: DeviceInfo] = [:]
+    @ObservationIgnored private var registry: [String: RegistryEntry] = [:]
+    @ObservationIgnored private var regroup: Task<Void, Never>?
+    @ObservationIgnored private var reload: Task<Void, Never>?
+    @ObservationIgnored private var awaitingSnapshot = true
+    @ObservationIgnored let energy: EnergyStore
+
+    init(_ backend: any HABackend) {
+        self.backend = backend
+        energy = EnergyStore(folder: backend.isDemo || NSClassFromString("XCTestCase") != nil ? nil : Vault.folder)
+    }
+
+    var isDemo: Bool { backend.isDemo }
+
+    private func loadPrefs() async {
+        // En cas d'échec, on n'enregistre rien : ça effacerait les vrais réglages.
+        guard let r = try? await backend.send("frontend/get_user_data", ["key": "logis"]) else { return }
+        prefsReady = false
+        prefs = Prefs(json: r["value"])
+        energy.adopt(prefs)
+        prefsReady = true
+    }
+
+    private func savePrefs() {
+        prefsTask?.cancel()
+        prefsTask = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            if Task.isCancelled { return }
+            do { _ = try await backend.send("frontend/set_user_data", ["key": "logis", "value": prefs.json]) } catch { show(error) }
+        }
+    }
+
+    func isFavorite(_ d: Device) -> Bool { prefs.favorites.contains(d.id) }
+    func toggleFavorite(_ d: Device) {
+        if isFavorite(d) { prefs.favorites.removeAll { $0 == d.id } } else { prefs.favorites.append(d.id) }
+    }
+    func setTariff(_ t: Tariff) { energy.tariff = t; prefs.tariff = t }
+    func setProfile(_ p: PowerProfile?, for d: Device) {
+        energy.setProfile(p, for: d, home: self)
+        prefs.profiles = energy.custom
+    }
+
+    func start() async {
+        await backend.start { [weak self] s in await self?.statusChanged(s) }
+    }
+
+    private func statusChanged(_ s: ConnectionStatus) async {
+        // Pendant une reconnexion, on garde l'erreur affichée au lieu de clignoter.
+        if s == .connecting, case .offline = status { return }
+        status = s
+        guard s.isOnline else { return }
+        do {
+            awaitingSnapshot = true
+            try await loadRegistries()
+            try await backend.subscribe("subscribe_entities", [:]) { [weak self] e in await self?.receive(e) }
+            for type in ["entity_registry_updated", "device_registry_updated", "area_registry_updated"] {
+                try? await backend.subscribe("subscribe_events", ["event_type": .string(type)]) { [weak self] _ in await self?.scheduleReload() }
+            }
+            try? await backend.subscribe("persistent_notification/subscribe", [:]) { [weak self] e in await self?.receiveNotice(e) }
+            await loadPrefs()
+            hasCleanService = ((try? await backend.send("get_services"))?["dreame_vacuum"]["vacuum_clean_segment"].isNull) == false
+            config = (try? await backend.send("get_config")) ?? config
+            Presence.shared.connected(self)
+            await energy.refresh(self)
+        } catch { show(error) }
+    }
+
+    private func loadRegistries() async throws {
+        async let user = backend.send("auth/current_user")
+        async let e = backend.send("config/entity_registry/list_for_display")
+        async let d = backend.send("config/device_registry/list")
+        async let a = backend.send("config/area_registry/list")
+        let (u, ents, devs, ars) = try await (user, e, d, a)
+        isAdmin = u["is_admin"].bool ?? true
+        userID = u["id"].string ?? ""
+        let cats = ents["entity_categories"].object
+        registry = Dictionary(ents["entities"].array.compactMap { r in
+            guard let id = r["ei"].string else { return nil }
+            return (id, RegistryEntry(deviceID: r["di"].string, areaID: r["ai"].string, category: r["ec"].int.flatMap { cats[String($0)]?.string },
+                                      platform: r["pl"].string ?? "", hidden: r["hb"].bool ?? false, translationKey: r["tk"].string))
+        }, uniquingKeysWith: { $1 })
+        infos = Dictionary(devs.array.compactMap { r in
+            guard let id = r["id"].string, r["entry_type"].string != "service" else { return nil }
+            return (id, DeviceInfo(id: id, name: r["name_by_user"].string ?? r["name"].string ?? "Appareil", maker: r["manufacturer"].string ?? "",
+                                   model: r["model_id"].string ?? r["model"].string ?? "", areaID: r["area_id"].string))
+        }, uniquingKeysWith: { $1 })
+        areas = ars.array.compactMap { r in r["area_id"].string.map { Area(id: $0, name: r["name"].string ?? $0, floor: r["floor_id"].string) } }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        for (id, e) in entities { e.registry = registry[id] ?? RegistryEntry() }
+        scheduleRegroup()
+    }
+
+    private func scheduleReload() {
+        reload?.cancel()
+        reload = Task { try? await Task.sleep(for: .milliseconds(400)); if !Task.isCancelled { try? await loadRegistries() } }
+    }
+
+    private func receive(_ e: JSON) {
+        var structure = false
+        let added = e["a"].object
+        if !added.isEmpty {
+            // Le premier envoi après une connexion contient tout : ce qui manque n'existe plus.
+            if awaitingSnapshot { entities = entities.filter { added[$0.key] != nil }; awaitingSnapshot = false }
+            for (id, c) in added {
+                if let x = entities[id] { x.replace(c) } else {
+                    let x = Entity(id, compressed: c)
+                    x.registry = registry[id] ?? RegistryEntry()
+                    entities[id] = x
+                }
+            }
+            structure = true
+        }
+        for (id, c) in e["c"].object {
+            guard let x = entities[id] else { continue }
+            let before = x.friendlyName
+            x.apply(c)
+            if x.friendlyName != before { structure = true }
+        }
+        for id in e["r"].strings { entities[id] = nil; structure = true }
+        if structure { scheduleRegroup() }
+    }
+
+    private func scheduleRegroup() {
+        regroup?.cancel()
+        regroup = Task {
+            // Au démarrage de Home Assistant, les entités arrivent par rafales.
+            if loaded { try? await Task.sleep(for: .milliseconds(80)); if Task.isCancelled { return } }
+            rebuild()
+        }
+    }
+
+    private func rebuild() {
+        guard !entities.isEmpty else { return }
+        let all = Array(entities.values)
+        devices = Device.group(all, infos: infos)
+        let byName = { (d: String) in all.filter { $0.domain == d }.sorted { $0.friendlyName.localizedStandardCompare($1.friendlyName) == .orderedAscending } }
+        persons = byName("person")
+        zones = byName("zone")
+        ambiances = byName("scene")
+        let autos = byName("automation")
+        foreignAutomations = autos.filter { !($0["id"].text.hasPrefix(Scenario.prefix)) }
+        let first = !loaded
+        loaded = true
+        let ids = Set(autos.map { $0["id"].text }.filter { $0.hasPrefix(Scenario.prefix) })
+        if first || ids != Set(scenarios.map(\.id)) { Task { await loadScenarios(ids) } }
+    }
+
+    // MARK: Accès
+
+    func entity(_ id: String?) -> Entity? { id.flatMap { entities[$0] } }
+    func device(_ id: String) -> Device? { devices.first { $0.id == id } }
+    func device(owning entity: String) -> Device? { devices.first { $0.entities.contains { $0.id == entity } } }
+    func area(_ id: String?) -> Area? { areas.first { $0.id == id } }
+    func devices(in area: String?) -> [Device] { devices.filter { d in area == nil ? self.area(d.areaID) == nil : d.areaID == area } }
+    var controllable: [Device] { devices.filter { $0.primary.canToggle } }
+    var me: Entity? { persons.first { $0["user_id"].string == userID } ?? persons.first }
+    var weather: Entity? { entities.values.filter { $0.domain == "weather" && $0.isKnown }.min { $0.id < $1.id } }
+    /// Capteurs capables de dire si quelqu'un est dans une pièce.
+    func occupancy(in area: String?) -> [Entity] {
+        entities.values.filter { e in
+            e.domain == "binary_sensor" && ["occupancy", "motion", "presence", "moving"].contains(e.deviceClass) &&
+            (area == nil || (e.registry.areaID ?? e.registry.deviceID.flatMap { infos[$0]?.areaID }) == area)
+        }.sorted { $0.id < $1.id }
+    }
+
+    // MARK: Commandes
+
+    func show(_ error: Error) {
+        if error is CancellationError { return }
+        toast = Toast(text: error.localizedDescription, isError: true)
+    }
+    func say(_ text: String) { toast = Toast(text: text, isError: false) }
+
+    /// Envoie une commande et affiche tout de suite le résultat attendu.
+    func call(_ e: Entity, _ service: String, _ data: [String: JSON] = [:], expect state: String? = nil, _ attrs: [String: JSON] = [:], domain: String? = nil) {
+        if state != nil || !attrs.isEmpty { e.expect(state, attrs) }
+        Task {
+            do { try await backend.callService(domain ?? e.domain, service, data, entities: [e.id]) } catch { e.rollback(); show(error) }
+        }
+    }
+
+    func toggle(_ e: Entity) { set(e, on: !e.isOn) }
+
+    func set(_ e: Entity, on: Bool) {
+        switch e.domain {
+        case "vacuum": call(e, on ? "start" : "return_to_base", expect: on ? "cleaning" : "returning")
+        case "cover": call(e, on ? "open_cover" : "close_cover", expect: on ? "opening" : "closing")
+        case "lock": call(e, on ? "unlock" : "lock", expect: on ? "unlocking" : "locking")
+        case "climate", "media_player": call(e, on ? "turn_on" : "turn_off")
+        default: call(e, on ? "turn_on" : "turn_off", expect: on ? "on" : "off")
+        }
+    }
+
+    func turnOff(_ list: [Device]) {
+        for d in list where d.primary.isOn { set(d.primary, on: false) }
+    }
+
+    func perform(_ success: String? = nil, _ work: @escaping () async throws -> Void) {
+        Task { do { try await work(); if let success { say(success) } } catch { show(error) } }
+    }
+
+    // MARK: Pièces et appareils
+
+    func createArea(_ name: String) async throws -> String {
+        let r = try await backend.send("config/area_registry/create", ["name": .string(name)])
+        try await loadRegistries()
+        guard let id = r["area_id"].string else { throw HAError.server("La pièce n'a pas été créée.") }
+        return id
+    }
+    func renameArea(_ id: String, _ name: String) async throws {
+        _ = try await backend.send("config/area_registry/update", ["area_id": .string(id), "name": .string(name)])
+        try await loadRegistries()
+    }
+    func deleteArea(_ id: String) async throws {
+        _ = try await backend.send("config/area_registry/delete", ["area_id": .string(id)])
+        try await loadRegistries()
+    }
+    func update(_ d: Device, name: String? = nil, area: String?? = nil) async throws {
+        guard d.isRegistered else { throw HAError.server("Cet appareil se modifie dans Home Assistant.") }
+        var f: [String: JSON] = ["device_id": .string(d.id)]
+        if let name { f["name_by_user"] = .string(name) }
+        if let area { f["area_id"] = area.map { .string($0) } ?? .null }
+        _ = try await backend.send("config/device_registry/update", f)
+        try await loadRegistries()
+    }
+
+    // MARK: Scénarios et ambiances
+
+    private func loadScenarios(_ ids: Set<String>) async {
+        var out: [Scenario] = []
+        await withTaskGroup(of: Scenario?.self) { g in
+            for id in ids {
+                g.addTask { [backend] in
+                    guard let j = try? await backend.rest("GET", "api/config/automation/config/\(id)", nil) else { return nil }
+                    return Scenario(automation: j)
+                }
+            }
+            for await s in g { if let s { out.append(s) } }
+        }
+        scenarios = out.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// Recharge les scénarios modifiés depuis un autre appareil.
+    func reloadScenarios() async { await loadScenarios(Set(entities.values.filter { $0.domain == "automation" }.map { $0["id"].text }.filter { $0.hasPrefix(Scenario.prefix) })) }
+
+    func automation(_ s: Scenario) -> Entity? { entities.values.first { $0.domain == "automation" && $0["id"].text == s.id } }
+
+    func save(_ s: Scenario) async throws {
+        let isNew = automation(s) == nil
+        _ = try await backend.rest("POST", "api/config/automation/config/\(s.id)", try s.automation(home: self))
+        if let i = scenarios.firstIndex(where: { $0.id == s.id }) { scenarios[i] = s } else { scenarios.append(s) }
+        if isNew { Presence.shared.refreshRegions(self) }
+    }
+
+    func delete(_ s: Scenario) async throws {
+        _ = try await backend.rest("DELETE", "api/config/automation/config/\(s.id)", nil)
+        scenarios.removeAll { $0.id == s.id }
+        Presence.shared.refreshRegions(self)
+    }
+
+    /// Garde l'état actuel des appareils choisis sous un nom.
+    func saveAmbiance(id: String?, name: String, icon: String, devices: [Device]) async throws {
+        var ents: [String: JSON] = [:]
+        for d in devices {
+            let e = d.primary
+            guard e.isKnown else { continue }
+            var v: [String: JSON] = ["state": .string(e.isOn ? "on" : "off")]
+            if e.isOn {
+                switch e.domain {
+                case "light":
+                    v["brightness"] = e["brightness"]
+                    if e["color_mode"].string == "color_temp" { v["color_temp_kelvin"] = e["color_temp_kelvin"] }
+                    else if !e["hs_color"].array.isEmpty { v["hs_color"] = e["hs_color"] }
+                    v["color_mode"] = e["color_mode"]
+                case "fan":
+                    if let p = e["preset_mode"].string { v["preset_mode"] = .string(p) } else { v["percentage"] = e["percentage"] }
+                    v["oscillating"] = e["oscillating"]
+                default: break
+                }
+            }
+            ents[e.id] = .object(v.filter { !$0.value.isNull })
+        }
+        guard !ents.isEmpty else { throw HAError.server("Aucun de ces appareils n'est joignable pour l'instant.") }
+        let key = id ?? "logis_\(UUID().uuidString.lowercased().prefix(8))"
+        _ = try await backend.rest("POST", "api/config/scene/config/\(key)", ["name": .string(name), "icon": .string(icon), "entities": .object(ents)])
+    }
+    func deleteAmbiance(_ e: Entity) async throws {
+        _ = try await backend.rest("DELETE", "api/config/scene/config/\(e["id"].text)", nil)
+    }
+
+    // MARK: Messages
+
+    private func receiveNotice(_ e: JSON) {
+        let list = e["notifications"].object
+        switch e["type"].string {
+        case "current": notices = list.values.compactMap(Self.notice)
+        case "added", "updated":
+            for n in list.values.compactMap(Self.notice) { notices.removeAll { $0.id == n.id }; notices.append(n) }
+        case "removed": notices.removeAll { list[$0.id] != nil }
+        default: break
+        }
+        notices.sort { $0.date > $1.date }
+    }
+    private static func notice(_ n: JSON) -> Notice? {
+        guard let id = n["notification_id"].string else { return nil }
+        return Notice(id: id, title: n["title"].string ?? "Message", message: n["message"].string ?? "", date: Dates.parse(n["created_at"].string) ?? Date())
+    }
+    func dismiss(_ n: Notice) {
+        notices.removeAll { $0.id == n.id }
+        perform { [backend] in try await backend.callService("persistent_notification", "dismiss", ["notification_id": .string(n.id)], entities: []) }
+    }
+}
+
+enum Dates {
+    static func parse(_ s: String?) -> Date? {
+        guard let s else { return nil }
+        return (try? Date(s, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .colon)))
+            ?? (try? Date(s, strategy: .iso8601))
+    }
+    static func iso(_ d: Date) -> String { d.formatted(.iso8601) }
+}

@@ -1,0 +1,66 @@
+# Logis : une seule cible SwiftUI pour iPhone, iPad et Mac. Projet généré par XcodeGen : `xcodegen`.
+name: Logis
+options:
+  bundleIdPrefix: io.github.tmzvqs
+  deploymentTarget: { iOS: "18.0", macOS: "15.0" }
+  developmentLanguage: fr
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Logis:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    platform: auto
+    sources: [Sources, Resources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.tmzvqs.logis
+        PRODUCT_NAME: Logis
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Resources/Logis-macOS.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Logis
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [fr]
+        LSApplicationCategoryType: public.app-category.lifestyle
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: { UIColorName: LaunchBackground }
+        NSLocalNetworkUsageDescription: "Logis parle à ton serveur Home Assistant sur le Wi-Fi de la maison."
+        NSBonjourServices: [_home-assistant._tcp]
+        NSLocationWhenInUseUsageDescription: "Pour savoir si tu es à la maison et lancer tes scénarios d'arrivée et de départ."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Pour lancer tes scénarios quand tu arrives ou que tu pars, même si Logis est fermée. Ta position n'est envoyée qu'à ton propre serveur."
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
+        UIBackgroundModes: [location]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: true }
+  LogisTests:
+    type: bundle.unit-test
+    supportedDestinations: [iOS, macOS]
+    platform: auto
+    sources: [Tests]
+    dependencies: [{ target: Logis }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        BUNDLE_LOADER: $(TEST_HOST)
+        "TEST_HOST[sdk=macosx*]": $(BUILT_PRODUCTS_DIR)/Logis.app/Contents/MacOS/Logis
+        "TEST_HOST[sdk=iphone*]": $(BUILT_PRODUCTS_DIR)/Logis.app/Logis
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "@executable_path/../Frameworks @loader_path/../Frameworks"
+schemes:
+  Logis:
+    build: { targets: { Logis: all, LogisTests: [test] } }
+    test: { targets: [LogisTests] }

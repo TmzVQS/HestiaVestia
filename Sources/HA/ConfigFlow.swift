@@ -1,0 +1,131 @@
+import Foundation
+
+/// Formulaire d'ajout envoyé par Home Assistant, affiché avec des champs natifs.
+struct FlowStep: Sendable {
+    struct Field: Identifiable, Sendable {
+        enum Kind: Sendable, Equatable { case text(secret: Bool), number, toggle, choice([Option], multiple: Bool), unsupported }
+        struct Option: Sendable, Hashable { let value: String; let label: String }
+        var id: String { name }
+        let name: String
+        let kind: Kind
+        let required: Bool
+        let initial: JSON
+        let isInteger: Bool
+    }
+    enum Kind: Sendable { case form, menu([Field.Option]), external(URL?), progress, done(title: String), aborted(String) }
+    let id: String
+    let handler: String
+    let step: String
+    let kind: Kind
+    let fields: [Field]
+    let errors: [String: String]
+    let placeholders: [String: String]
+
+    init(_ j: JSON) {
+        id = j["flow_id"].string ?? ""
+        let h = j["handler"].string ?? ""
+        handler = h
+        step = j["step_id"].string ?? ""
+        placeholders = j["description_placeholders"].object.mapValues(\.text)
+        errors = j["errors"].object.compactMapValues(\.string)
+        fields = j["type"].string == "form" ? j["data_schema"].array.flatMap(Self.fields) : []
+        switch j["type"].string {
+        case "form": kind = .form
+        case "menu":
+            let m = j["menu_options"]
+            kind = .menu(m.array.isEmpty ? m.object.map { .init(value: $0.key, label: $0.value.text) }.sorted { $0.label < $1.label } : m.strings.map { .init(value: $0, label: "") })
+        case "external": kind = .external(j["url"].string.flatMap(URL.init))
+        case "progress": kind = .progress
+        case "create_entry": kind = .done(title: j["title"].string ?? "")
+        default: kind = .aborted(j["reason"].string ?? "unknown")
+        }
+    }
+
+    private static func fields(_ f: JSON) -> [Field] {
+        if f["type"].string == "expandable" { return f["schema"].array.flatMap(fields).map { Field(name: $0.name, kind: .unsupported, required: $0.required, initial: $0.initial, isInteger: false) } }
+        guard let name = f["name"].string else { return [] }
+        let initial = f["default"].isNull ? f["description"]["suggested_value"] : f["default"]
+        let required = f["required"].bool ?? false
+        func options(_ a: [JSON]) -> [Field.Option] {
+            a.compactMap { o in
+                if let s = o.string { return .init(value: s, label: "") }
+                if !o.array.isEmpty { return .init(value: o[0].text, label: o[1].text) }
+                return o["value"].string.map { .init(value: $0, label: o["label"].string ?? "") }
+            }
+        }
+        var integer = false
+        let kind: Field.Kind
+        if let (sel, conf) = f["selector"].object.first {
+            switch sel {
+            case "text": kind = conf["multiple"].bool == true ? .unsupported : .text(secret: conf["type"].string == "password")
+            case "number": kind = .number
+            case "boolean": kind = .toggle
+            case "select": kind = .choice(options(conf["options"].array), multiple: conf["multiple"].bool ?? false)
+            default: kind = .unsupported
+            }
+        } else {
+            switch f["type"].string {
+            case "string": kind = .text(secret: f["secret"].bool == true || name.contains("password"))
+            case "integer": kind = .number; integer = true
+            case "float": kind = .number
+            case "boolean": kind = .toggle
+            case "select": kind = .choice(options(f["options"].array), multiple: false)
+            case "multi_select":
+                let o = f["options"]
+                kind = .choice(o.array.isEmpty ? o.object.map { .init(value: $0.key, label: $0.value.text) }.sorted { $0.label < $1.label } : options(o.array), multiple: true)
+            default: kind = .unsupported
+            }
+        }
+        return [Field(name: name, kind: kind, required: required, initial: initial, isInteger: integer)]
+    }
+
+    /// Un champ obligatoire que l'app ne sait pas afficher : mieux vaut finir dans Home Assistant.
+    var needsBrowser: Bool { fields.contains { $0.kind == .unsupported && $0.required && $0.initial.isNull } }
+
+    /// Textes français de l'intégration, avec leurs valeurs insérées.
+    func text(_ t: [String: String], _ path: String) -> String? {
+        guard var s = t["component.\(handler).config.\(path)"], !s.isEmpty else { return nil }
+        for (k, v) in placeholders { s = s.replacingOccurrences(of: "{\(k)}", with: v) }
+        return s
+    }
+}
+
+struct Integration: Identifiable, Hashable, Sendable { let id: String; let name: String; let custom: Bool }
+
+extension Home {
+    func integrations() async throws -> [Integration] {
+        let r = try await backend.send("integration/descriptions")
+        var out: [String: Integration] = [:]
+        func scan(_ o: [String: JSON], custom: Bool, brand: String?) {
+            for (k, v) in o {
+                let name = v["name"].string ?? k
+                if v["config_flow"].bool == true { out[k] = Integration(id: k, name: brand.map { name.contains($0) ? name : "\($0) · \(name)" } ?? name, custom: custom) }
+                scan(v["integrations"].object, custom: custom, brand: name)
+            }
+        }
+        scan(r["core"]["integration"].object, custom: false, brand: nil)
+        scan(r["custom"]["integration"].object, custom: true, brand: nil)
+        return out.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func translations(_ handler: String) async -> [String: String] {
+        let r = try? await backend.send("frontend/get_translations", ["language": "fr", "category": "config", "integration": [.string(handler)], "config_flow": true])
+        return (r?["resources"].object ?? [:]).compactMapValues(\.string)
+    }
+    func startFlow(_ handler: String) async throws -> FlowStep {
+        FlowStep(try await backend.rest("POST", "api/config/config_entries/flow", ["handler": .string(handler), "show_advanced_options": false]))
+    }
+    func resumeFlow(_ id: String) async throws -> FlowStep { FlowStep(try await backend.rest("GET", "api/config/config_entries/flow/\(id)", nil)) }
+    func submitFlow(_ id: String, _ data: [String: JSON]) async throws -> FlowStep { FlowStep(try await backend.rest("POST", "api/config/config_entries/flow/\(id)", .object(data))) }
+    func cancelFlow(_ id: String) { Task { [backend] in _ = try? await backend.rest("DELETE", "api/config/config_entries/flow/\(id)", nil) } }
+
+    struct Discovered: Identifiable, Sendable { let id: String; let handler: String; let title: String }
+    func discovered() async -> [Discovered] {
+        let r = (try? await backend.send("config_entries/flow/progress"))?.array ?? []
+        return r.compactMap { f in
+            guard let id = f["flow_id"].string, let h = f["handler"].string, !["user", "reauth", "reconfigure"].contains(f["context"]["source"].text) else { return nil }
+            let p = f["context"]["title_placeholders"].object
+            return Discovered(id: id, handler: h, title: p["name"]?.string ?? p["model"]?.string ?? h.replacingOccurrences(of: "_", with: " ").capitalized)
+        }
+    }
+}

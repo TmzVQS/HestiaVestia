@@ -1,0 +1,13 @@
+default_config:
+homeassistant:
+  name: Maison test
+  latitude: 48.8584
+  longitude: 2.2945
+  elevation: 35
+  unit_system: metric
+  time_zone: Europe/Paris
+  country: FR
+  currency: EUR
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

@@ -1,0 +1,47 @@
+import SwiftUI
+
+/// Mots français pour les états et modes que les intégrations renvoient en anglais.
+enum Labels {
+    private static let presets = ["auto": "Auto", "silent": "Silencieux", "sleep": "Nuit", "favorite": "Favori", "fan": "Manuel", "nature": "Brise", "natural": "Brise",
+                                  "normal": "Normal", "straight wind": "Direct", "natural wind": "Brise", "standard": "Standard", "strong": "Fort", "turbo": "Turbo", "medium": "Moyen", "basic": "Léger", "quiet": "Silencieux", "smart": "Auto", "none": "Aucun"]
+    static func preset(_ p: String) -> String { presets[p.lowercased()] ?? p.replacingOccurrences(of: "_", with: " ").capitalized }
+
+    private static let words = ["on": "Allumé", "off": "Éteint", "unavailable": "Injoignable", "unknown": "Inconnu", "cleaning": "Nettoie", "docked": "À la base", "returning": "Rentre à la base",
+                                "paused": "En pause", "idle": "Inactif", "error": "Bloqué", "open": "Ouvert", "closed": "Fermé", "opening": "S'ouvre", "closing": "Se ferme", "locked": "Verrouillé",
+                                "unlocked": "Déverrouillé", "locking": "Se verrouille", "unlocking": "Se déverrouille", "playing": "En lecture", "standby": "En veille", "heat": "Chauffe", "cool": "Refroidit", "auto": "Auto", "dry": "Déshumidifie", "fan_only": "Ventile", "heat_cool": "Auto",
+                                "bright": "Forte", "dim": "Faible", "home": "À la maison", "not_home": "Absent", "good": "Bonne", "excellent": "Excellente"]
+    private static let binary: [String: (String, String)] = ["occupancy": ("Quelqu'un", "Personne"), "presence": ("Quelqu'un", "Personne"), "motion": ("Mouvement", "Calme"), "door": ("Ouverte", "Fermée"), "window": ("Ouverte", "Fermée"),
+                                 "problem": ("Problème", "Normal"), "moisture": ("Humide", "Sec"), "smoke": ("Fumée", "Normal"), "connectivity": ("Connecté", "Déconnecté"), "battery": ("Faible", "Normale"), "plug": ("Branché", "Débranché"), "opening": ("Ouvert", "Fermé")]
+
+    @MainActor static func state(_ e: Entity) -> String {
+        if !e.isAvailable { return "Injoignable" }
+        if e.domain == "binary_sensor", let b = binary[e.deviceClass], e.isKnown { return e.state == "on" ? b.0 : b.1 }
+        if e.deviceClass == "timestamp", let d = Dates.parse(e.state) { return d.formatted(.relative(presentation: .named).locale(fr)) }
+        if e.domain == "sensor", let n = e.number { return value(n, e.unit) }
+        return word(e.state)
+    }
+    static func word(_ s: String) -> String { words[s] ?? s.replacingOccurrences(of: "_", with: " ").prefix(1).uppercased() + s.replacingOccurrences(of: "_", with: " ").dropFirst() }
+
+    static let fr = Locale(identifier: "fr_FR")
+    static func value(_ n: Double, _ unit: String) -> String {
+        let digits = ["%", "µg/m³", "lx", "ppm", "W", "rpm"].contains(unit) ? 0 : 1
+        let v = n.formatted(.number.precision(.fractionLength(0...digits)).locale(fr))
+        return unit.isEmpty ? v : "\(v)\u{202F}\(unit)"
+    }
+    static func watts(_ w: Double) -> String { w < 10 ? value(w, "W ").trimmingCharacters(in: .whitespaces) : value(w, "W") }
+    static func energy(_ wh: Double) -> String {
+        wh < 1000 ? "\(Int(wh.rounded()))\u{202F}Wh" : (wh / 1000).formatted(.number.precision(.fractionLength(wh < 100_000 ? 2 : 0)).locale(fr)) + "\u{202F}kWh"
+    }
+    static func euros(_ v: Double) -> String { v.formatted(.currency(code: "EUR").precision(.fractionLength(2)).locale(fr)) }
+
+    private static let rooms = ["living room": "Salon", "kitchen": "Cuisine", "bedroom": "Chambre", "primary bedroom": "Chambre principale", "master bedroom": "Chambre principale", "secondary bedroom": "Chambre d'amis",
+                                "bathroom": "Salle de bain", "corridor": "Couloir", "hallway": "Couloir", "dining hall": "Salle à manger", "dining room": "Salle à manger", "study": "Bureau", "balcony": "Balcon", "utility room": "Buanderie", "closet": "Dressing", "meeting room": "Salle de réunion", "gym": "Salle de sport", "recreation area": "Salle de jeux", "office": "Bureau", "fitness area": "Salle de sport"]
+    static func room(_ n: String) -> String {
+        if let r = rooms[n.lowercased()] { return r }
+        if n.hasPrefix("Room ") { return "Pièce " + n.dropFirst(5) }
+        // « Bedroom 2 »
+        let p = n.split(separator: " ")
+        if p.count > 1, let last = p.last, Int(last) != nil, let r = rooms[p.dropLast().joined(separator: " ").lowercased()] { return "\(r) \(last)" }
+        return n
+    }
+}
