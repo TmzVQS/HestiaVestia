@@ -326,3 +326,34 @@ extension ServerTests {
         XCTAssertEqual(h.prefs.tidyMap, true)
     }
 }
+
+extension ServerTests {
+    /// Les commandes du robot, contrôlées par le serveur avec les règles de la vraie extension.
+    @MainActor func testRobotCommands() async throws {
+        let (h, _) = try await connect()
+        try await until { h.canRobot("split_segments") }
+        let v = h.vacuum!, cam = v.map!
+        func last(_ s: String) async throws -> JSON { try await until { cam["last_call"]["service"].string == "vacuum_" + s }; return cam["last_call"]["data"] }
+        // Une zone de plus : celle qui existait reste.
+        let m = try XCTUnwrap(VacuumMap(cam)), old = m.zones.list; XCTAssertEqual(old.map(\.box), [[6000, 500, 7000, 1500]])
+        let d = m.start(.frame, in: 1), wall = m.start(.line, in: 3)
+        try await h.robot(v, "set_restricted_zone", RobotZones(old + [.init(kind: .noMop, box: m.box(d)), .init(kind: .wall, box: m.box(wall))]).payload)
+        try await until { VacuumMap(cam)?.zones.list.count == 3 }
+        XCTAssertEqual(VacuumMap(cam)?.zones.list.first, old.first)
+        // Le cadre revient au même endroit sur l'image.
+        let back = VacuumMap(cam)!, z = back.draft(back.zones.list[1]).rect; XCTAssertEqual(z.midX, d.rect.midX, accuracy: 1); XCTAssertEqual(z.width, d.rect.width, accuracy: 1)
+        try await h.robot(v, "rename_segment", ["segment_id": 2, "segment_name": "Coin repas"]); try await until { VacuumMap(cam)?.rooms.contains { $0.name == "Coin repas" } == true }
+        try await h.robot(v, "split_segments", ["map_id": 1, "segment": 1, "line": .array(m.box(m.start(.line, in: 1)).map { JSON($0) })]); let cut = try await last("split_segments"); XCTAssertEqual(cut["line"].array.count, 4)
+        try await h.robot(v, "set_cleaning_sequence", ["cleaning_sequence": [2, 1, 3]]); _ = try await last("set_cleaning_sequence")
+        try await h.robot(v, "remote_control_move_step", ["velocity": 100, "rotation": 0]); _ = try await last("remote_control_move_step")
+        try await h.robot(v, "merge_segments", ["segments": [3, 4]]); try await until { VacuumMap(cam)?.rooms.count == 3 }
+        h.cleanZone(v, m.box(d), passes: 2); let area = try await last("clean_zone"); XCTAssertEqual(area["repeats"].int, 2); try await until { v.primary.state == "cleaning" }
+        h.set(v.primary, on: false)
+        h.cleanRooms(v, [1, 2], passes: 3); let rooms = try await last("clean_segment"); XCTAssertEqual(rooms["repeats"].int, 3); XCTAssertEqual(rooms["segments"].array.count, 2)
+        // Trop petite : le message du serveur arrive jusqu'à la personne.
+        h.cleanZone(v, [0, 0, 50, 50], passes: 1); try await until { h.toast?.text.contains("trop petite") == true }
+        h.set(v.primary, on: false)
+        // Revenir à la copie remet la carte d'avant, pour les tests suivants aussi.
+        try await h.robot(v, "restore_map", ["recovery_map_index": 1, "map_id": 1]); try await until { VacuumMap(cam)?.rooms.count == 4 && VacuumMap(cam)?.zones.list == old }
+    }
+}

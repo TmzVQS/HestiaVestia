@@ -58,7 +58,7 @@ Les extensions viennent de la Marketplace de Home Assistant (version 2026.11 ou 
 
 Le mot de passe Xiaomi est envoyé à ton Home Assistant, et Logis ne le garde pas. Dans ta box, donne une **adresse IP fixe** aux ampoules.
 
-Si le robot n'a pas encore de carte, lance un nettoyage complet. Dans l'onglet Plan, touche ensuite « Placer » et glisse chaque appareil à sa place.
+Si le robot n'a pas encore de carte, lance un nettoyage complet. Dans l'onglet Plan, touche ensuite « Placer les appareils » et glisse chaque appareil à sa place.
 
 ### Accéder à la maison de l'extérieur
 

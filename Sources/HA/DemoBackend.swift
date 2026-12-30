@@ -29,7 +29,32 @@ actor DemoBackend: HABackend {
         ("sensor.robot_total_area", "d_vac", "diagnostic"), ("binary_sensor.presence_salon", "d_occ", nil),
         ("button.robot_reset_main_brush", "d_vac", "config"), ("button.robot_reset_side_brush", "d_vac", "config"), ("button.robot_reset_mop", "d_vac", "config"), ("button.purificateur_reset_filter", "d_air", "config"),
         ("number.robot_volume", "d_vac", "config"), ("switch.robot_dnd", "d_vac", "config"),
-    ]
+    ] + robotParts.map { ($0.id, "d_vac", nil) }
+    /// Les réglages du robot, comme l'extension Dreame Vacuum les donne.
+    private struct Part { let id: String, key: String, state: String; var a: [String: JSON] = [:] }
+    private static let robotParts: [Part] = {
+        func sw(_ k: String, _ on: Bool) -> Part { Part(id: "switch.robot_\(k)", key: k, state: on ? "on" : "off") }
+        var l = [sw("customized_cleaning", true), sw("cleaning_sequence", true), sw("carpet_boost", true), sw("carpet_recognition", true), sw("carpet_avoidance", false), sw("resume_cleaning", true),
+                 sw("obstacle_avoidance", true), sw("child_lock", false), sw("tight_mopping", false), sw("multi_floor_map", true),
+                 Part(id: "time.robot_dnd_start", key: "dnd_start", state: "22:00:00"), Part(id: "time.robot_dnd_end", key: "dnd_end", state: "08:00:00"),
+                 Part(id: "sensor.robot_error", key: "error", state: "no_error"), Part(id: "sensor.robot_water_tank", key: "water_tank", state: "installed"),
+                 Part(id: "select.robot_selected_map", key: "selected_map", state: "Appartement", a: ["options": ["Appartement", "Étage"], "map_id": 1]),
+                 Part(id: "select.robot_map_rotation", key: "map_rotation", state: "0", a: ["options": ["0", "90", "180", "270"]]),
+                 Part(id: "button.robot_start_fast_mapping", key: "start_fast_mapping", state: "unknown"), Part(id: "button.robot_backup_saved_map", key: "backup_saved_map", state: "unknown")]
+        var past: [String: JSON] = [:]
+        for (i, d) in [(0, "42 m²"), (1, "40 m²"), (3, "18 m²"), (4, "42 m²"), (5, "41 m²"), (6, "42 m²")].enumerated() {
+            let day = Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(-(d.0 + 1)) * 86_400 + 36_000)
+            past["\(i)"] = ["timestamp": JSON(day.timeIntervalSince1970), "cleaning_time": .string(i == 2 ? "21 min" : "\(52 + i) min"), "cleaned_area": .string(d.1), "completed": JSON.bool(i != 2)]
+        }
+        l.append(Part(id: "sensor.robot_cleaning_history", key: "cleaning_history", state: "ok", a: past))
+        for (n, passes, suction, water) in [(1, "2x", "strong", "medium"), (2, "2x", "turbo", "high"), (3, "1x", "standard", "low"), (4, "1x", "standard", "high")] {
+            l += [Part(id: "select.robot_room_\(n)_cleaning_times", key: "cleaning_times", state: passes, a: ["options": ["1x", "2x", "3x"]]),
+                  Part(id: "select.robot_room_\(n)_suction_level", key: "suction_level", state: suction, a: ["options": ["quiet", "standard", "strong", "turbo"]]),
+                  Part(id: "select.robot_room_\(n)_water_volume", key: "water_volume", state: water, a: ["options": ["low", "medium", "high"]]),
+                  Part(id: "select.robot_room_\(n)_order", key: "order", state: "\(n)", a: ["options": ["1", "2", "3", "4"]])]
+        }
+        return l
+    }()
 
     init() {
         let now = Date().timeIntervalSince1970
@@ -48,7 +73,9 @@ actor DemoBackend: HABackend {
         s("vacuum.robot", "docked", ["friendly_name": "Robot S10+", "fan_speed": "Standard", "fan_speed_list": ["Silent", "Standard", "Strong", "Turbo"], "supported_features": 15932], ago: 30000)
         let (rooms, cal) = Self.plan
         s("camera.robot_map", "idle", ["friendly_name": "Robot S10+ Carte", "entity_picture": "/demo/map", "calibration_points": cal,
-                                       "rooms": rooms, "charger_position": ["x": 350, "y": 350], "vacuum_position": ["x": 450, "y": 420]])
+                                       "rooms": rooms, "charger_position": ["x": 350, "y": 350], "vacuum_position": ["x": 450, "y": 420],
+                                       "no_go_areas": [["x0": 6900, "y0": 1500, "x1": 8100, "y1": 1500, "x2": 8100, "y2": 2600, "x3": 6900, "y3": 2600]]])
+        for p in Self.robotParts { s(p.id, p.state, p.a.merging(["friendly_name": .string("Robot S10+ \(p.key == "water_tank" ? "Réservoir d'eau" : p.key)")]) { a, _ in a }) }
         s("sensor.robot_battery", "100", ["friendly_name": "Robot S10+ Batterie", "unit_of_measurement": "%", "device_class": "battery", "state_class": "measurement"])
         for (k, n, v) in [("main_brush", "Brosse principale", "71"), ("side_brush", "Brosse latérale", "58"), ("mop", "Serpillière", "34")] {
             s("sensor.robot_\(k)_life", v, ["friendly_name": .string("Robot S10+ \(n)"), "unit_of_measurement": "%", "state_class": "measurement"])
@@ -107,13 +134,14 @@ actor DemoBackend: HABackend {
         switch type {
         case "auth/current_user": return ["id": "demo", "is_admin": true]
         case "get_config": return ["version": "démo", "location_name": "Maison", "latitude": 48.8584, "longitude": 2.2945]
-        case "get_services": return ["dreame_vacuum": ["vacuum_clean_segment": [:]]]
+        case "get_services": return ["dreame_vacuum": .object(Dictionary(uniqueKeysWithValues: ["clean_segment", "clean_zone", "rename_segment", "merge_segments", "split_segments", "set_restricted_zone", "set_cleaning_sequence", "rename_map", "delete_map", "remote_control_move_step"].map { ("vacuum_" + $0, JSON.object([:])) }))]
         case "frontend/get_user_data": return ["value": userData.isNull ? Prefs.demo.json : userData]
         case "frontend/set_user_data": userData = f["value"] ?? .null; return .null
         case "config/entity_registry/list_for_display":
             return ["entity_categories": ["0": "config", "1": "diagnostic"], "entities": .array(owner.map { e, d, c in
                 var o: [String: JSON] = ["ei": .string(e), "di": .string(d), "pl": "demo"]
                 if let c { o["ec"] = JSON(c == "config" ? 0 : 1) }
+                if let k = Self.robotParts.first(where: { $0.id == e })?.key ?? ["number.robot_volume": "volume", "switch.robot_dnd": "dnd"][e] { o["pl"] = "dreame_vacuum"; o["tk"] = .string(k) }
                 return .object(o)
             } + [["ei": "update.home_assistant_core_update", "pl": "hassio"], ["ei": "update.dreame_vacuum", "pl": "marketplace"]])]
         case "config/device_registry/list":
@@ -163,7 +191,19 @@ actor DemoBackend: HABackend {
             case ("fan", "set_percentage"): await set(id, (data["percentage"]?.double ?? 0) > 0 ? "on" : "off", ["percentage": data["percentage"] ?? 0, "preset_mode": id.contains("purif") ? "Fan" : states[id]?["a"]["preset_mode"] ?? .null])
             case ("fan", "set_preset_mode"): await set(id, "on", ["preset_mode": data["preset_mode"] ?? .null])
             case ("fan", "oscillate"): await set(id, nil, ["oscillating": data["oscillating"] ?? false])
-            case ("vacuum", "start"), ("vacuum", "vacuum_clean_segment"): await set(id, "cleaning")
+            case ("vacuum", "start"), ("vacuum", "vacuum_clean_segment"), ("vacuum", "vacuum_clean_zone"): await set(id, "cleaning")
+            case ("vacuum", "vacuum_rename_segment"):
+                var rooms = states["camera.robot_map"]?["a"]["rooms"].object ?? [:]
+                let k = data["segment_id"]?.int.map(String.init) ?? ""
+                rooms[k] = Self.with(rooms[k] ?? .null, "custom_name", data["segment_name"] ?? .null)
+                await set("camera.robot_map", nil, ["rooms": .object(rooms)])
+            case ("vacuum", "vacuum_set_restricted_zone"):
+                func areas(_ k: String) -> JSON { .array((data[k]?.array ?? []).map { ["x0": $0[0], "y0": $0[1], "x2": $0[2], "y2": $0[3]] }) }
+                await set("camera.robot_map", nil, ["no_go_areas": areas("zones"), "no_mopping_areas": areas("no_mops"), "virtual_walls": .array((data["walls"]?.array ?? []).map { ["x0": $0[0], "y0": $0[1], "x1": $0[2], "y1": $0[3]] })])
+            case ("vacuum", "vacuum_set_cleaning_sequence"):
+                for (i, r) in (data["cleaning_sequence"]?.array ?? []).enumerated() { await set("select.robot_room_\(r.int ?? 0)_order", String(i + 1)) }
+            case ("vacuum", "vacuum_merge_segments"), ("vacuum", "vacuum_split_segments"), ("vacuum", "vacuum_delete_map"), ("vacuum", "vacuum_rename_map"):
+                throw HAError.server("Disponible avec un vrai robot : la carte de la démo est fixe.")
             case ("vacuum", "pause"): await set(id, "paused")
             case ("vacuum", "return_to_base"):
                 await set(id, "returning")

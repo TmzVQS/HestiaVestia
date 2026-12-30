@@ -42,6 +42,7 @@
 		846023ABC109B51F0B39E789 /* SpeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E295C0D47A1AC374447F46C0 /* SpeedTests.swift */; };
 		8506B9379EC2667603752352 /* Insights.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C1BBFF1B6A41991EC5B7E7E /* Insights.swift */; };
 		85DA35EC8CEE26A01D0A2157 /* LogisApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10AEE3A45131E58C021BBD9E /* LogisApp.swift */; };
+		89A8B5A0C230B9D33E05E5AE /* RobotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 063AED5C6FEA8731EABB2362 /* RobotView.swift */; };
 		8AB57A7A6F7F34FD46FB0A06 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35371CCAC2735427C89E06C5 /* WelcomeView.swift */; };
 		8DE0DF5B2C7FE702534263DC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8564B0E0309FE9C0CEFBC08F /* Assets.xcassets */; };
 		94FFF3AE61162E2573C445F4 /* DeviceTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4BB8B894543A889A8231562 /* DeviceTile.swift */; };
@@ -64,7 +65,9 @@
 		CF62446568DE9852325021DF /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF75C4476A8D64818EA9147D /* History.swift */; };
 		DD10A062FFE7B233506E2160 /* PeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E796BEA71591869780F856C6 /* PeopleView.swift */; };
 		E98B6EFB551E1035AAEB479C /* AirView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04A8FA3026A3E09624CA4585 /* AirView.swift */; };
+		EAAB5CACB525033334CC6DFB /* Robot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C27A510060434FB49855E8F /* Robot.swift */; };
 		EF055364D2EFE46E09544979 /* UnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047CDFD2FAB5502206663D03 /* UnitTests.swift */; };
+		F828F3D4008558B542A6FDAB /* MapEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ADF3141261B849F56F754E4 /* MapEditor.swift */; };
 		FA126E20674C2B99E6482717 /* CareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6316B0A24F7E84865A6DEDBE /* CareView.swift */; };
 		FC4153145815AE72AF3E45F2 /* ConfigFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2DEB0AE3412932D41E56245 /* ConfigFlow.swift */; };
 /* End PBXBuildFile section */
@@ -82,6 +85,7 @@
 /* Begin PBXFileReference section */
 		047CDFD2FAB5502206663D03 /* UnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitTests.swift; sourceTree = "<group>"; };
 		04A8FA3026A3E09624CA4585 /* AirView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirView.swift; sourceTree = "<group>"; };
+		063AED5C6FEA8731EABB2362 /* RobotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RobotView.swift; sourceTree = "<group>"; };
 		085905531404C244F384484B /* BackupsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupsView.swift; sourceTree = "<group>"; };
 		10AEE3A45131E58C021BBD9E /* LogisApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogisApp.swift; sourceTree = "<group>"; };
 		1618AFF0C411D5E588111B06 /* Server.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Server.swift; sourceTree = "<group>"; };
@@ -90,6 +94,7 @@
 		1DE73E44382D52D1D7D60447 /* Entity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entity.swift; sourceTree = "<group>"; };
 		1DF571C5EB23C9E8E3CCD04A /* Presence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presence.swift; sourceTree = "<group>"; };
 		1F367EA00B04C80FAE8CF4A9 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
+		2ADF3141261B849F56F754E4 /* MapEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapEditor.swift; sourceTree = "<group>"; };
 		2F77311800CD2326A672ED8F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		316F44440691DE8353FA82EF /* Backups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backups.swift; sourceTree = "<group>"; };
 		35371CCAC2735427C89E06C5 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
@@ -108,6 +113,7 @@
 		70727CBC6D8B85EDB66A9BF4 /* AddDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceView.swift; sourceTree = "<group>"; };
 		77014EA0E30B61A71650F24C /* RoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomView.swift; sourceTree = "<group>"; };
 		7BFD8F57775707C8908D1AB8 /* Home.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Home.swift; sourceTree = "<group>"; };
+		7C27A510060434FB49855E8F /* Robot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Robot.swift; sourceTree = "<group>"; };
 		7C64AE7576A6A6D762C5288A /* LoginPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginPage.swift; sourceTree = "<group>"; };
 		8564B0E0309FE9C0CEFBC08F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8BF1AB1347C3318074F7CD97 /* SelfUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfUpdate.swift; sourceTree = "<group>"; };
@@ -180,10 +186,12 @@
 				D58DD04A215908CCE30B6EF0 /* EnergyView.swift */,
 				4CCD777B4733C9423E0DDF28 /* HomeView.swift */,
 				7C64AE7576A6A6D762C5288A /* LoginPage.swift */,
+				2ADF3141261B849F56F754E4 /* MapEditor.swift */,
 				6810FD868A07B402EE69BCBB /* MoreControls.swift */,
 				D348583E280CA9AEBBBD4DFF /* PairingView.swift */,
 				E796BEA71591869780F856C6 /* PeopleView.swift */,
 				FD94CEA608933289F68CBFD8 /* PlanView.swift */,
+				063AED5C6FEA8731EABB2362 /* RobotView.swift */,
 				77014EA0E30B61A71650F24C /* RoomView.swift */,
 				BD1CD4D33366D588EB7B55F6 /* ScenariosView.swift */,
 				E0D33D7596B2879CBB18780D /* SecretField.swift */,
@@ -282,6 +290,7 @@
 				43315D93FF41475D23BE1C88 /* People.swift */,
 				A8761C857D9A285949D6E6B9 /* Prefs.swift */,
 				1DF571C5EB23C9E8E3CCD04A /* Presence.swift */,
+				7C27A510060434FB49855E8F /* Robot.swift */,
 				8D4455909AC9F50D6B809200 /* Scenario.swift */,
 				1618AFF0C411D5E588111B06 /* Server.swift */,
 				95B6853F37B85D5EF8BBA5E8 /* VacuumMap.swift */,
@@ -424,6 +433,7 @@
 				85DA35EC8CEE26A01D0A2157 /* LogisApp.swift in Sources */,
 				0DA64B10A2255C4C8A16D73D /* MacServer.swift in Sources */,
 				BFD681572989DEE69F888A97 /* MacServerView.swift in Sources */,
+				F828F3D4008558B542A6FDAB /* MapEditor.swift in Sources */,
 				79C0A6FE293A18ED7EA8B3FE /* MoreControls.swift in Sources */,
 				5AB56550F2DA962320DFA853 /* MoveHome.swift in Sources */,
 				B56A05E118344604B18D3F13 /* Pairing.swift in Sources */,
@@ -433,6 +443,8 @@
 				757F34468976C5BCBB04ABEC /* PlanView.swift in Sources */,
 				4A1CED561F032DB18FC3DF8B /* Prefs.swift in Sources */,
 				556C28282E347541D7C8D3EB /* Presence.swift in Sources */,
+				EAAB5CACB525033334CC6DFB /* Robot.swift in Sources */,
+				89A8B5A0C230B9D33E05E5AE /* RobotView.swift in Sources */,
 				145869A70B45D7A67C573051 /* RoomView.swift in Sources */,
 				8251723B623B81FF27F1F828 /* Scenario.swift in Sources */,
 				AA4C0AAAC4DB6F56FE8004FC /* ScenariosView.swift in Sources */,
@@ -544,7 +556,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 21;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -566,7 +578,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2.0.2;
+				MARKETING_VERSION = 2.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -613,7 +625,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 21;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -629,7 +641,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2.0.2;
+				MARKETING_VERSION = 2.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

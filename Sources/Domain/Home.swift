@@ -17,7 +17,9 @@ final class Home {
     private(set) var userID = ""
     private(set) var config = JSON.null
     private(set) var notices: [Notice] = []
-    private(set) var hasCleanService = false
+    /// Ce que l'extension du robot sait faire sur ce serveur.
+    private(set) var robotServices: Set<String> = []
+    var hasCleanService: Bool { robotServices.contains("vacuum_clean_segment") }
     /// Vrai quand aucune sauvegarde récente ne protège la maison. Vérifié à chaque connexion.
     var needsBackup = false
     /// Double masqué → appareil montré à sa place.
@@ -101,7 +103,7 @@ final class Home {
             async let general: Void = refreshConfig()
             async let words: Void = loadWords()
             _ = await (changes, messages, settings, general, words)
-            hasCleanService = (await services?["dreame_vacuum"]["vacuum_clean_segment"].isNull) == false
+            robotServices = Set((await services?["dreame_vacuum"].object ?? [:]).keys)
             Presence.shared.connected(self)
             if isAdmin, !isDemo, components.contains("backup"), let b = try? await backups() { note(b) }
             await energy.refresh(self)

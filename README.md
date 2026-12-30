@@ -9,7 +9,7 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 <p><img src="docs/scenarios.png" alt="Liste des scénarios" width="260"> <img src="docs/editeur.png" alt="Éditeur de scénario" width="260"> <img src="docs/air.png" alt="Qualité de l'air" width="260"></p>
 <p><img src="docs/mac.png" alt="Logis sur Mac" width="800"></p>
 
-<p><img src="docs/robot.png" alt="Fiche du robot" width="260"> <img src="docs/entretien.png" alt="Entretien des appareils" width="260"> <img src="docs/sauvegardes.png" alt="Sauvegardes" width="260"></p>
+<p><img src="docs/robot.png" alt="Fiche du robot" width="260"> <img src="docs/carte.png" alt="Modifier la carte du robot" width="260"> <img src="docs/entretien.png" alt="Entretien des appareils" width="260"> <img src="docs/sauvegardes.png" alt="Sauvegardes" width="260"></p>
 <p><img src="docs/mise-en-route.png" alt="Assistant de mise en route" width="260"> <img src="docs/mises-a-jour.png" alt="Mises à jour de Home Assistant" width="260"></p>
 
 *Captures faites avec la maison de démonstration.*
@@ -19,6 +19,7 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 - **Appareils** : lampes (intensité, couleur, blanc), ventilateurs, purificateurs, robots aspirateurs, prises, chauffage, volets, vannes, serrures, alarmes, caméras, enceintes, humidificateurs, tondeuses et capteurs. Chaque genre a ses commandes. Les réglages rares sont rangés dans « Avancé ».
 - **Entretien** : l'usure des filtres et des brosses au même endroit, avec la remise à zéro du compteur quand tu remplaces une pièce.
 - **Plan** : la carte du robot devient le plan de la maison. Touche une pièce pour voir ses appareils ou la faire nettoyer.
+- **Robot** : nombre de passages, aspiration et eau pour chaque pièce, ordre des pièces, nettoyage d'un endroit précis, historique et télécommande. « Modifier la carte » sert à renommer, réunir ou couper des pièces, à interdire des zones et à refaire la carte. Ces fonctions demandent un robot pris en charge par l'extension Dreame Vacuum.
 - **Scénarios** : heure, soleil, arrivée, départ, périmètre, pièce occupée, qualité de l'air. Ils tournent sur ton serveur, même app fermée.
 - **Énergie** : consommation et coût par appareil, par jour, semaine, mois et année.
 - **Air** : particules fines, humidité, température, et l'état du filtre.

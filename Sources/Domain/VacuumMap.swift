@@ -2,10 +2,12 @@ import SwiftUI
 
 /// Plan de la maison tiré de la carte du robot (format de l'intégration Dreame Vacuum).
 struct VacuumMap: Equatable {
-    struct Room: Identifiable, Equatable { let id: Int; let name: String; let rect: CGRect; let center: CGPoint }
+    struct Room: Identifiable, Equatable { let id: Int; let name: String; let rect: CGRect; let center: CGPoint; var passes: Int?; var suction: Int?; var water: Int? }
     let rooms: [Room]
     let robot: CGPoint?
     let base: CGPoint?
+    let transform: CGAffineTransform
+    let zones: RobotZones
 
     /// Convertit les millimètres du robot en pixels de l'image, avec trois points connus des deux côtés.
     static func transform(_ pts: [JSON]) -> CGAffineTransform? {
@@ -24,6 +26,8 @@ struct VacuumMap: Equatable {
 
     @MainActor init?(_ e: Entity) {
         guard let t = Self.transform(e["calibration_points"].array) else { return nil }
+        transform = t
+        zones = RobotZones(e)
         func pt(_ j: JSON) -> CGPoint? {
             guard let x = j["x"].double, let y = j["y"].double else { return nil }
             return CGPoint(x: x, y: y).applying(t)
@@ -31,7 +35,8 @@ struct VacuumMap: Equatable {
         rooms = e["rooms"].object.compactMap { k, r in
             guard let id = r["room_id"].int ?? Int(k), let x0 = r["x0"].double, let y0 = r["y0"].double, let x1 = r["x1"].double, let y1 = r["y1"].double else { return nil }
             let rect = CGRect(x: min(x0, x1), y: min(y0, y1), width: abs(x1 - x0), height: abs(y1 - y0)).applying(t)
-            return Room(id: id, name: Labels.room(r["custom_name"].string ?? r["name"].string ?? "Pièce \(id)"), rect: rect, center: pt(r) ?? CGPoint(x: rect.midX, y: rect.midY))
+            return Room(id: id, name: Labels.room(r["custom_name"].string ?? r["name"].string ?? "Pièce \(id)"), rect: rect, center: pt(r) ?? CGPoint(x: rect.midX, y: rect.midY),
+                        passes: r["cleaning_times"].int, suction: r["suction_level"].int, water: r["water_volume"].int)
         }.sorted { $0.id < $1.id }
         robot = pt(e["vacuum_position"])
         base = pt(e["charger_position"])
@@ -53,9 +58,5 @@ extension Home {
     func areaID(for room: VacuumMap.Room) -> String? {
         if let a = prefs.roomAreas[String(room.id)], area(a) != nil { return a }
         return areas.first { $0.name.localizedCaseInsensitiveCompare(room.name) == .orderedSame }?.id
-    }
-    func cleanRooms(_ d: Device, _ rooms: [Int]) {
-        guard let s = cleanService?.split(separator: "."), s.count == 2 else { return set(d.primary, on: true) }
-        call(d.primary, String(s[1]), ["segments": .array(rooms.map { JSON($0) })], expect: "cleaning", domain: String(s[0]))
     }
 }

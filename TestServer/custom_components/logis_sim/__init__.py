@@ -1,6 +1,8 @@
 """Appareils simulés pour tester Logis (mêmes entités et attributs que les vraies intégrations)."""
 from homeassistant.helpers.device_registry import DeviceInfo
 
+from .robot import register
+
 DOMAIN = "logis_sim"
 PLATFORMS = ["light", "fan", "vacuum", "sensor", "binary_sensor", "camera", "switch", "select"]
 DEVICES = {
@@ -24,11 +26,7 @@ def device(uid):
 async def async_setup_entry(hass, entry):
     hass.data[DOMAIN] = {}
 
-    async def clean_segment(call):
-        hass.bus.async_fire("logis_sim_segments", {"segments": call.data["segments"]})
-        await hass.data[DOMAIN]["vacuum"].async_start()
-
-    hass.services.async_register("dreame_vacuum", "vacuum_clean_segment", clean_segment)
+    register(hass, DOMAIN)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

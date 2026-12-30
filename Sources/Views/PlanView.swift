@@ -5,14 +5,24 @@ struct PlanView: View {
     @Environment(Nav.self) private var nav
     @State private var selection: Set<Int> = []
     @State private var arranging = false
+    @State private var draft: MapDraft?
+    /// Sur Mac, la carte laisse voir ce qu'on peut demander au robot.
+    #if os(macOS)
+    private static let mapHeight: CGFloat = 430
+    #else
+    private static let mapHeight: CGFloat = 620
+    #endif
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let v = home.vacuum, let m = v.map {
-                    PlanCanvas(vacuum: v, selection: $selection, showDevices: true, arranging: arranging).frame(maxHeight: 620)
+                    PlanCanvas(vacuum: v, selection: $selection, showDevices: true, arranging: arranging, draft: $draft).frame(maxHeight: Self.mapHeight)
                     if arranging { Text("Fais glisser chaque appareil à sa place. Ceux qui ne sont pas encore placés attendent en haut du plan.").font(.footnote).foregroundStyle(.secondary) }
-                    if let map = VacuumMap(m), !arranging { rooms(map, v) }
+                    if !arranging {
+                        RobotPanel(device: v, selection: $selection, draft: $draft).disabled(!v.isAvailable)
+                        if let map = VacuumMap(m), draft == nil { rooms(map) }
+                    }
                     if home.isAdmin, home.prefs.tidyMap != true, m.registry.platform == "dreame_vacuum", !arranging { tidy }
                 } else { noMap }
                 PresenceByRoom()
@@ -21,9 +31,16 @@ struct PlanView: View {
         }
         .page()
         .navigationTitle("Plan")
+        #if DEBUG
+        .task { // captures d'écran : `-rooms 1,2` ou `-zone YES`
+            try? await Task.sleep(for: .seconds(1))
+            if let r = UserDefaults.standard.string(forKey: "rooms") { selection = Set(r.split(separator: ",").compactMap { Int($0) }) }
+            if UserDefaults.standard.bool(forKey: "zone"), let m = home.vacuum?.map { draft = VacuumMap(m)?.start(.frame) }
+        }
+        #endif
         .toolbar {
             if home.vacuum?.map != nil {
-                ToolbarItem(placement: .primaryAction) { Button(arranging ? "Terminé" : "Placer") { withAnimation(.snappy) { arranging.toggle(); selection = [] } } }
+                ToolbarItem(placement: .primaryAction) { Button(arranging ? "Terminé" : "Placer les appareils") { withAnimation(.snappy) { arranging.toggle(); selection = []; draft = nil } } }
             }
         }
     }
@@ -38,17 +55,10 @@ struct PlanView: View {
         .card(18, padding: 12)
     }
 
-    @ViewBuilder private func rooms(_ map: VacuumMap, _ v: Device) -> some View {
-        if selection.isEmpty {
-            Text("Touche une pièce pour voir ses appareils ou la faire nettoyer.").font(.subheadline).foregroundStyle(.secondary)
-        } else {
+    /// Les appareils des pièces touchées sur le plan.
+    @ViewBuilder private func rooms(_ map: VacuumMap) -> some View {
+        if !selection.isEmpty {
             let chosen = map.rooms.filter { selection.contains($0.id) }
-            HStack {
-                Text(chosen.map(\.name).formatted(.list(type: .and).locale(Labels.fr))).font(.title3.weight(.semibold))
-                Spacer()
-                Button("Nettoyer", systemImage: "robotic.vacuum.fill") { home.cleanRooms(v, selection.sorted()); home.say("Le robot part nettoyer."); selection = [] }
-                    .buttonStyle(.borderedProminent).tint(.robot).disabled(!v.isAvailable || home.cleanService == nil)
-            }
             ForEach(chosen) { r in
                 if chosen.count == 1 {
                     Picker("Pièce de la maison", selection: Binding(get: { home.areaID(for: r) }, set: { home.prefs.roomAreas[String(r.id)] = $0 })) {
@@ -86,6 +96,11 @@ struct PlanCanvas: View {
     @Binding var selection: Set<Int>
     var showDevices: Bool
     var arranging = false
+    /// Cadre ou trait en cours de placement.
+    var draft: Binding<MapDraft?> = .constant(nil)
+    var draftTint: Color = .robot
+    /// Fourni par l'éditeur : une croix apparaît alors sur chaque zone interdite.
+    var remove: ((RobotZones.Zone) -> Void)?
     @State private var image: Image?
     @State private var size = CGSize(width: 4, height: 3)
     @State private var failed = false
@@ -113,15 +128,18 @@ struct PlanCanvas: View {
                                 .mask { image.resizable() }.blendMode(scheme == .dark ? .plusLighter : .hardLight).allowsHitTesting(false)
                         }
                         if let map {
+                            ForEach(map.zones.list) { z in zone(z, map.draft(z), k) }
                             ForEach(map.rooms) { r in label(r, k) }
+                            if remove != nil { ForEach(map.zones.list) { z in cross(z, map.draft(z), k) } }
                             if let b = map.base { marker("house.fill", b, k, .secondary) }
                             if let p = map.robot, vacuum.primary.state != "docked" { marker("robotic.vacuum.fill", p, k, .robot) }
                         }
-                        if showDevices { ForEach(placed) { pin($0, g.size) } }
+                        if showDevices, draft.wrappedValue == nil { ForEach(placed) { pin($0, g.size) } }
+                        if let d = draft.wrappedValue { DraftHandles(draft: Binding(get: { draft.wrappedValue ?? d }, set: { draft.wrappedValue = $0 }), k: k, size: size, tint: draftTint) }
                     }
                     .contentShape(.rect)
                     .onTapGesture { p in
-                        guard !arranging, let r = map?.room(at: CGPoint(x: p.x / k, y: p.y / k)) else { return }
+                        guard !arranging, draft.wrappedValue == nil, let r = map?.room(at: CGPoint(x: p.x / k, y: p.y / k)) else { return }
                         Haptic.tap()
                         withAnimation(.snappy(duration: 0.2)) { if selection.contains(r.id) { selection.remove(r.id) } else { selection.insert(r.id) } }
                     }
@@ -138,7 +156,7 @@ struct PlanCanvas: View {
     }
 
     /// L'image change avec la carte ; pendant un nettoyage, on la relit régulièrement.
-    private var taskKey: String { "\(vacuum.map?.id ?? "")|\(vacuum.map?["entity_picture"].string ?? "")|\(vacuum.primary.state)" }
+    private var taskKey: String { "\(vacuum.map?.id ?? "")|\(vacuum.map?["entity_picture"].string ?? "")|\(vacuum.primary.state)|\(vacuum.primary.state == "cleaning" ? "" : vacuum.map?.state ?? "")|\(vacuum.map.map { RobotZones($0).list.count } ?? 0)" }
 
     private func load() async {
         guard let id = vacuum.map?.id else { failed = true; return }
@@ -213,6 +231,31 @@ struct PlanCanvas: View {
         .accessibilityAddTraits(selection.contains(r.id) ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { if selection.contains(r.id) { selection.remove(r.id) } else { selection.insert(r.id) } }
         .allowsHitTesting(false)
+    }
+    @ViewBuilder private func zone(_ z: RobotZones.Zone, _ d: MapDraft, _ k: Double) -> some View {
+        let tint: Color = z.kind == .noMop ? .blue : .red
+        let r = CGRect(x: d.rect.minX * k, y: d.rect.minY * k, width: d.rect.width * k, height: d.rect.height * k)
+        Group {
+            if z.kind == .wall {
+                Path { $0.move(to: CGPoint(x: d.a.x * k, y: d.a.y * k)); $0.addLine(to: CGPoint(x: d.b.x * k, y: d.b.y * k)) }.stroke(tint, style: .init(lineWidth: 4, lineCap: .round))
+            } else {
+                RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.25)).strokeBorder(tint, style: .init(lineWidth: 2, dash: [6, 4]))
+                    .frame(width: r.width, height: r.height).rotationEffect(.degrees(Double(z.angle ?? 0))).offset(x: r.minX, y: r.minY)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+    @ViewBuilder private func cross(_ z: RobotZones.Zone, _ d: MapDraft, _ k: Double) -> some View {
+        let tint: Color = z.kind == .noMop ? .blue : .red
+        let r = CGRect(x: d.rect.minX * k, y: d.rect.minY * k, width: d.rect.width * k, height: d.rect.height * k)
+        if let remove {
+            Button { remove(z) } label: {
+                Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(width: 26, height: 26).background(tint, in: .circle).frame(width: 44, height: 44).contentShape(.circle)
+            }
+            .buttonStyle(.plain).position(x: z.kind == .wall ? r.midX : r.maxX, y: z.kind == .wall ? r.midY : r.minY)
+            .accessibilityLabel(z.kind == .wall ? "Retirer ce mur invisible" : z.kind == .noMop ? "Retirer cette zone sans serpillière" : "Retirer cette zone interdite")
+        }
     }
     private func marker(_ s: String, _ p: CGPoint, _ k: Double, _ c: Color) -> some View {
         Image(systemName: s).font(.system(size: 13, weight: .bold)).foregroundStyle(.white).frame(width: 26, height: 26).background(c.gradient, in: .circle).position(x: p.x * k, y: p.y * k).allowsHitTesting(false).accessibilityHidden(true)

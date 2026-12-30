@@ -12,6 +12,7 @@ enum Labels {
                                 "mowing": "Tond", "disarmed": "Désarmée", "armed_home": "Armée, présent", "armed_away": "Armée, absent", "armed_night": "Armée, nuit", "arming": "S'arme", "pending": "En attente", "triggered": "Déclenchée",
                                 "silent": "Silencieux", "basic": "Standard", "standard": "Standard", "strong": "Fort", "full speed": "Maximum", "turbo": "Turbo", "low": "Faible", "medium": "Moyen", "high": "Fort", "close": "Désactivé", "charging": "En charge", "not charging": "Pas en charge",
                                 "hasbox-nomop": "En place, sans serpillière", "hasbox-hasmop": "En place, avec serpillière", "nobox-nomop": "Retiré", "nobox": "Retiré", "fan": "Ventilation",
+                                "installed": "En place", "not_installed": "Retiré", "1x": "Une fois", "2x": "Deux fois", "3x": "Trois fois", "quiet": "Silencieux",
                                 "bright": "Forte", "dim": "Faible", "home": "À la maison", "not_home": "Absent", "good": "Bonne", "excellent": "Excellente"]
     private static let binary: [String: (String, String)] = ["occupancy": ("Quelqu'un", "Personne"), "presence": ("Quelqu'un", "Personne"), "motion": ("Mouvement", "Calme"), "door": ("Ouverte", "Fermée"), "window": ("Ouverte", "Fermée"),
                                  "problem": ("Problème", "Normal"), "moisture": ("Humide", "Sec"), "smoke": ("Fumée", "Normal"), "connectivity": ("Connecté", "Déconnecté"), "battery": ("Faible", "Normale"), "plug": ("Branché", "Débranché"), "opening": ("Ouvert", "Fermé")]

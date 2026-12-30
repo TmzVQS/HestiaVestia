@@ -9,7 +9,7 @@ enum Tab: Hashable {
 }
 enum Route: Hashable { case device(String), sensor(String) }
 enum Sheet: Identifiable {
-    case settings, addDevice, robotMap, rooms, setup, updates, care, backups, people, scenario(Scenario, new: Bool), templates
+    case settings, addDevice, robotMap, rooms, setup, updates, care, backups, people, scenario(Scenario, new: Bool), templates, editMap, remote
     var id: String {
         switch self {
         case .settings: "settings"
@@ -22,6 +22,8 @@ enum Sheet: Identifiable {
         case .backups: "backups"
         case .people: "people"
         case .templates: "templates"
+        case .editMap: "carte"
+        case .remote: "remote"
         case .scenario(let s, _): s.id
         }
     }
@@ -246,6 +248,8 @@ struct RootView: View {
                 case .robotMap: AddDeviceView(robot: true)
                 case .rooms: RoomsView()
                 case .templates: TemplatesView()
+                case .editMap: if let v = home.vacuum { MapEditor(device: v) }
+                case .remote: if let v = home.vacuum { RobotRemote(device: v) }
                 case .scenario(let sc, let new): ScenarioEditor(scenario: sc, isNew: new)
                 }
             }
@@ -290,6 +294,8 @@ struct RootView: View {
         case "backups": nav.sheet = .backups
         case "people": nav.sheet = .people
         case "templates": nav.sheet = .templates
+        case "map": nav.sheet = .editMap
+        case "remote": nav.sheet = .remote
         case "scenario": nav.sheet = home.scenarios.last.map { .scenario($0, new: false) }
         default: break
         }

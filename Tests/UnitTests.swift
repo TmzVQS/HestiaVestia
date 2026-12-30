@@ -332,6 +332,19 @@ final class CatalogTests: XCTestCase {
         XCTAssertNil(FlowStep.split("Rien à voir").image)
     }
 
+    @MainActor func testRobotZonesAndDrafts() {
+        // La carte tournée d'un quart de tour : les cadres restent droits et les coins dans le bon ordre.
+        let cal: JSON = [["vacuum": ["x": 0, "y": 0], "map": ["x": 100, "y": 50]], ["vacuum": ["x": 1000, "y": 0], "map": ["x": 100, "y": 150]], ["vacuum": ["x": 0, "y": 1000], "map": ["x": 200, "y": 50]]]
+        let e = Entity("camera.r_map", compressed: ["s": "x", "a": ["calibration_points": cal, "rooms": ["1": ["room_id": 1, "x0": 0, "y0": 0, "x1": 4000, "y1": 2000, "name": "Salon", "cleaning_times": 2]],
+            "no_go_areas": [["x0": 100, "y0": 200, "x1": 900, "y1": 200, "x2": 900, "y2": 700, "x3": 100, "y3": 700, "angle": .null]], "virtual_walls": [["x0": 0, "y0": 0, "x1": 500, "y1": 0]]]])
+        let m = VacuumMap(e)!; XCTAssertEqual(m.rooms[0].passes, 2)
+        for z in m.zones.list { XCTAssertEqual(m.box(m.draft(z)), z.box) }
+        XCTAssertEqual(m.zones.payload["zones"], [[100, 200, 900, 700]]); XCTAssertEqual(m.zones.payload["walls"], [[0, 0, 500, 0]]); XCTAssertEqual(m.zones.payload["no_mops"], [])
+        // Un cadre tourné garde son angle, et tous les cadres prennent alors la même forme.
+        let turned = RobotZones(m.zones.list + [.init(kind: .noGo, box: [1, 2, 3, 4], angle: 30)]); XCTAssertEqual(turned.payload["zones"], [[100, 200, 900, 700, 0], [1, 2, 3, 4, 30]])
+        let line = m.start(.line, in: 1), r = m.rooms[0].rect; XCTAssertTrue(line.a.x < r.minX && line.b.x > r.maxX || line.a.y < r.minY && line.b.y > r.maxY)
+    }
+
     @MainActor func testDreameRobotEntities() {
         func e(_ id: String, _ k: String, _ st: String = "x") -> Entity { let x = Entity(id, compressed: ["s": .string(st)]); x.registry.platform = "dreame_vacuum"; x.registry.translationKey = k; return x }
         let room = e("select.robot_room_3_suction_level", "suction_level"), all = e("select.robot_suction_level", "suction_level")

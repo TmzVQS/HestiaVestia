@@ -38,6 +38,9 @@ struct DeviceView: View {
                 }
                 .padding(.horizontal).padding(.bottom, 30).column(720)
             }
+            #if DEBUG
+            .defaultScrollAnchor(UserDefaults.standard.double(forKey: "scroll") > 0 ? UnitPoint(x: 0.5, y: UserDefaults.standard.double(forKey: "scroll")) : nil) // captures d'écran
+            #endif
             .page()
             .navigationTitle(d.name).inlineTitle()
             .toolbar {
@@ -320,6 +323,7 @@ private struct VacuumControls: View {
     @Environment(Home.self) private var home
     let device: Device
     @State private var rooms: Set<Int> = []
+    @State private var draft: MapDraft?
     private var e: Entity { device.primary }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -330,41 +334,15 @@ private struct VacuumControls: View {
                     if let b = device.battery, b.isKnown { Label(Labels.state(b), systemImage: "battery.75percent").font(.subheadline).foregroundStyle(.secondary) }
                 }
             }
-            if device.map != nil { PlanCanvas(vacuum: device, selection: $rooms, showDevices: false).frame(maxHeight: 420) }
-            HStack(spacing: 10) {
-                // En route, jamais de bouton qui relance le nettoyage : on le toucherait en voulant arrêter le robot.
-                if e.isOn {
-                    if e.robotCan(.pause) { action("Pause", "pause.fill", prominent: true) { home.call(e, "pause", expect: "paused") } }
-                    else if e.robotCan(.stop) { action("Arrêter", "stop.fill", prominent: true) { home.call(e, "stop", expect: "idle") } }
-                } else {
-                    action(rooms.isEmpty ? (e.state == "paused" ? "Reprendre" : "Tout nettoyer") : "Nettoyer \(rooms.count) pièce\(rooms.count > 1 ? "s" : "")", "play.fill", prominent: true) {
-                        if rooms.isEmpty { home.set(e, on: true) } else { home.cleanRooms(device, rooms.sorted()); rooms = [] }
-                    }
-                }
-                action(e.state == "returning" ? "Il rentre" : "Base", "house.fill", prominent: e.state == "cleaning" && !e.robotCan(.pause) && !e.robotCan(.stop)) { home.set(e, on: false) }.disabled(["docked", "returning"].contains(e.state))
-                if e.robotCan(.locate) { action("Le trouver", "speaker.wave.2.fill") { home.call(e, "locate"); home.say("Le robot va sonner.") } }
-            }
-            let speeds = e["fan_speed_list"].strings
-            if speeds.isEmpty, let m = device.xiaomi("cleaning_mode") { OptionChips(title: "Aspiration", entity: m, tint: .robot) }
-            let own = device.dreame("customized_cleaning")?.isOn == true
-            if own { Text("L'aspiration et l'eau se règlent pièce par pièce, plus bas.").font(.subheadline).foregroundStyle(.secondary) }
-            if !own, let m = device.dreame("water_volume") { OptionChips(title: "Eau de la serpillière", entity: m, tint: .breeze) }
-            if !own, let m = device.dreame("cleaning_mode") { OptionChips(title: "Mode", entity: m, tint: .robot) }
-            if let m = device.xiaomi("mop_mode") { OptionChips(title: "Eau de la serpillière", entity: m, tint: .breeze) }
-            if !speeds.isEmpty, !own {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Aspiration").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                    Chips(items: speeds, selected: e["fan_speed"].string, tint: .robot, label: Labels.preset) { s in
-                        home.call(e, "set_fan_speed", ["fan_speed": .string(s)], expect: nil, ["fan_speed": .string(s)])
-                    }
-                }
-            }
+            if device.map != nil { PlanCanvas(vacuum: device, selection: $rooms, showDevices: false, draft: $draft).frame(maxHeight: 420) }
+            RobotPanel(device: device, selection: $rooms, draft: $draft, boxed: false)
         }
         .card()
-        CareCard(device: device)
         RobotRooms(device: device)
+        CareCard(device: device)
+        RobotSettings(device: device)
+        RobotHistory(device: device)
     }
-    private func action(_ t: String, _ s: String, prominent: Bool = false, _ go: @escaping () -> Void) -> some View { ActionButton(t, s, prominent: prominent, tint: .robot, go: go) }
 }
 
 // MARK: Sections communes
@@ -473,13 +451,15 @@ private struct EntityList: View {
     let device: Device
     @State private var advanced = false
     private static let quick: Set<String> = ["cleaning_mode", "mop_mode"]
-    private static let robot: Set<String> = ["cleaning_mode", "water_volume", "suction_level", "customized_cleaning", "cleaning_sequence"]
+    /// Déjà montrés plus haut, dans les cartes du robot.
+    private static let robot: Set<String> = Set(["cleaning_mode", "water_volume", "suction_level", "customized_cleaning", "cleaning_sequence", "cleaning_history", "selected_map", "map_rotation", "multi_floor_map",
+                                                 "start_fast_mapping", "start_mapping", "backup_saved_map", "error"]).union(RobotSettings.known)
     var body: some View {
         let shown = Set(device.consumables.map(\.id) + [device.primary.id])
         let rest = device.entities.filter { !shown.contains($0.id) && $0.domain != "camera" }.map { ($0, device.place($0)) }
         // Une mesure ou un réglage que l'appareil ne remplit pas n'apprend rien.
-        let measures = rest.filter { $0.1 == .measure && $0.0.isKnown }.map(\.0)
-        let settings = rest.filter { $0.1 == .setting && ($0.0.isKnown || $0.0.domain == "button") && !Self.quick.contains(Catalog.key($0.0.id) ?? "") && !($0.0.registry.platform == "dreame_vacuum" && Self.robot.contains($0.0.registry.translationKey ?? "")) }.map(\.0)
+        let measures = rest.filter { $0.1 == .measure && $0.0.isKnown && !Self.isRobot($0.0) }.map(\.0)
+        let settings = rest.filter { $0.1 == .setting && ($0.0.isKnown || $0.0.domain == "button") && !Self.quick.contains(Catalog.key($0.0.id) ?? "") && !Self.isRobot($0.0) }.map(\.0)
         let more = rest.filter { $0.1 == .advanced && $0.0.isKnown }.map(\.0)
         if !measures.isEmpty { group("Mesures", measures) }
         if !settings.isEmpty { group("Réglages de l'appareil", settings) }
@@ -491,6 +471,7 @@ private struct EntityList: View {
         }
         if !device.model.isEmpty { Text([device.maker, device.model].filter { !$0.isEmpty }.joined(separator: " · ")).font(.footnote).foregroundStyle(.tertiary).textSelection(.enabled).frame(maxWidth: .infinity) }
     }
+    private static func isRobot(_ e: Entity) -> Bool { e.registry.platform == "dreame_vacuum" && robot.contains(e.registry.translationKey ?? "") }
     private func group(_ t: String, _ list: [Entity]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(t).font(.headline).padding(.bottom, 6)
@@ -511,35 +492,6 @@ private struct EntityList: View {
 extension View {
     /// Le nom à gauche, la commande à droite, comme dans Réglages. Le nom reste lu par VoiceOver avec la commande.
     func trailing(_ title: some View) -> some View { HStack { title.accessibilityHidden(true); Spacer(minLength: 12); self } }
-}
-
-/// Chaque pièce du robot garde ses propres réglages quand « Nettoyage personnalisé » est actif.
-private struct RobotRooms: View {
-    @Environment(Home.self) private var home
-    let device: Device
-    private static let order = ["cleaning_mode", "suction_level", "water_volume", "cleaning_times", "order", "floor_material", "name"]
-    private static let names = ["cleaning_mode": "Mode", "suction_level": "Aspiration", "water_volume": "Eau", "cleaning_times": "Passages", "order": "Ordre", "floor_material": "Sol", "name": "Type de pièce"]
-    var body: some View {
-        let rooms = Dictionary(grouping: device.entities.filter { $0.isKnown && $0.registry.platform == "dreame_vacuum" }) { Catalog.robotRoom($0.id) ?? 0 }.filter { $0.key > 0 }
-        if let c = device.dreame("customized_cleaning"), !rooms.isEmpty {
-            let names = Dictionary((device.map.flatMap { VacuumMap($0) }?.rooms ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { $1 })
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Pièce par pièce").font(.headline).padding(.bottom, 6)
-                EntityRow(entity: c, label: "Des réglages propres à chaque pièce")
-                if c.isOn {
-                    if let s = device.dreame("cleaning_sequence"), s.isKnown { Divider(); EntityRow(entity: s, label: "Suivre l'ordre des pièces") }
-                    ForEach(rooms.keys.sorted(), id: \.self) { id in
-                        Divider()
-                        DisclosureGroup {
-                            ForEach((rooms[id] ?? []).sorted { rank($0) < rank($1) }, id: \.id) { e in EntityRow(entity: e, label: Self.names[e.registry.translationKey ?? ""] ?? device.label(e)) }
-                        } label: { Text(names[id] ?? "Pièce \(id)").font(.subheadline.weight(.medium)).frame(minHeight: 46) }
-                    }
-                }
-            }
-            .card()
-        }
-    }
-    private func rank(_ e: Entity) -> Int { Self.order.firstIndex(of: e.registry.translationKey ?? "") ?? 99 }
 }
 
 struct EntityRow: View {
@@ -613,11 +565,15 @@ private struct TimeRow: View {
     }
     var body: some View {
         let day = Calendar.current.startOfDay(for: Date())
-        DatePicker(selection: Binding(get: { day.addingTimeInterval(Double(Self.minutes(entity.state) ?? 0) * 60) }, set: { d in
+        HStack {
+            Text(label).font(.subheadline)
+            Spacer()
+            DatePicker(selection: Binding(get: { day.addingTimeInterval(Double(Self.minutes(entity.state) ?? 0) * 60) }, set: { d in
             let c = Calendar.current.dateComponents([.hour, .minute], from: d)
             let t = String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0) + (entity.domain == "time" ? ":00" : "")
             home.call(entity, "set_value", [entity.domain == "time" ? "time" : "value": .string(t)], expect: t)
-        }), displayedComponents: .hourAndMinute) { Text(label).font(.subheadline) }
+        }), displayedComponents: .hourAndMinute) { Text(label) }.labelsHidden()
+        }
     }
 }
 
