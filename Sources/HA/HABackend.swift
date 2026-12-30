@@ -13,12 +13,15 @@ protocol HABackend: AnyObject, Sendable {
     /// Force une vérification tout de suite (retour au premier plan, changement de réseau).
     func wake() async
     func send(_ type: String, _ fields: [String: JSON]) async throws -> JSON
+    /// Pour ce qui dure : installations et mises à jour.
+    func send(_ type: String, _ fields: [String: JSON], patience: Double) async throws -> JSON
     func subscribe(_ type: String, _ fields: [String: JSON], _ handler: @escaping @Sendable (JSON) async -> Void) async throws
     func rest(_ method: String, _ path: String, _ body: JSON?) async throws -> JSON
     func data(_ path: String) async throws -> Data
 }
 
 extension HABackend {
+    func send(_ type: String, _ fields: [String: JSON], patience: Double) async throws -> JSON { try await send(type, fields) }
     func send(_ type: String) async throws -> JSON { try await send(type, [:]) }
 
     func callService(_ domain: String, _ service: String, _ data: [String: JSON] = [:], entities: [String]) async throws {

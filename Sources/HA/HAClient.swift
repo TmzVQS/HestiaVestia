@@ -17,6 +17,8 @@ actor HAClient: HABackend {
     private var status: (@Sendable (ConnectionStatus) async -> Void)?
     private var monitor: NWPathMonitor?
     private var lastPath: String?
+    /// Un serveur mis à jour peut changer de port et rediriger l'ancien : adresse enregistrée → adresse réelle.
+    private var moved: [URL: URL] = [:]
 
     private let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -26,6 +28,9 @@ actor HAClient: HABackend {
     }()
 
     init(_ credentials: Credentials) { self.credentials = credentials }
+
+    /// Nouvelle adresse extérieure ou identité retenue, sans couper la connexion.
+    func adopt(_ c: Credentials) { credentials = c }
 
     // MARK: Cycle de vie
 
@@ -73,7 +78,7 @@ actor HAClient: HABackend {
                 socket = s; base = url; nextID = 1; failures = 0
                 // La lecture doit déjà tourner quand l'app envoie ses premières demandes.
                 let reader = Task { try await self.read(s) }
-                await status?(.online(remote: url == credentials.remoteURL, version: version))
+                await status?(.online(remote: url == credentials.remoteURL.map(real), version: version))
                 try await withTaskCancellationHandler { try await reader.value } onCancel: { reader.cancel() }
             } catch {
                 close(.disconnected)
@@ -127,18 +132,28 @@ actor HAClient: HABackend {
                     throw error as? HAError ?? HAError.unreachable
                 }
             } catch HAError.sessionExpired { throw HAError.sessionExpired
-            } catch { last = error }
+            } catch { last = error; await learn(url) }
         }
         throw last
     }
 
+    private func real(_ u: URL) -> URL { moved[u] ?? u }
+
+    /// Après un échec, regarde si l'adresse redirige ailleurs. Le prochain essai utilisera la nouvelle.
+    private func learn(_ url: URL) async {
+        for u in credentials.urls where real(u) == url {
+            if case .ready(let to)? = try? await HALogin(base: u).probe(), to != url { moved[u] = to }
+        }
+    }
+
     /// Loin de chez soi, l'adresse locale ne répond jamais : on le vérifie vite au lieu d'attendre l'échec complet.
     private func reachableFirst() async -> [URL] {
-        guard let remote = credentials.remoteURL else { return [credentials.localURL] }
-        var q = URLRequest(url: credentials.localURL.appending(path: "auth/providers"))
+        let local = real(credentials.localURL)
+        guard let remote = credentials.remoteURL.map(real) else { return [local] }
+        var q = URLRequest(url: local.appending(path: "auth/providers"))
         q.timeoutInterval = 2.5
         let ok = ((try? await session.data(for: q))?.1 as? HTTPURLResponse)?.statusCode == 200
-        return ok ? [credentials.localURL, remote] : [remote, credentials.localURL]
+        return ok ? [local, remote] : [remote, local]
     }
 
     private static func receive(_ s: URLSessionWebSocketTask) async throws -> JSON {
@@ -183,6 +198,8 @@ actor HAClient: HABackend {
     // MARK: Demandes
 
     func send(_ type: String, _ fields: [String: JSON]) async throws -> JSON { try await send(type, fields, timeout: 25) }
+
+    func send(_ type: String, _ fields: [String: JSON], patience: Double) async throws -> JSON { try await send(type, fields, timeout: patience) }
 
     private func send(_ type: String, _ fields: [String: JSON], timeout: Double,
                       handler: (@Sendable (JSON) async -> Void)? = nil) async throws -> JSON {

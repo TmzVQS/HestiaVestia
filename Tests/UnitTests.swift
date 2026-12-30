@@ -8,7 +8,69 @@ final class UnitTests: XCTestCase {
         XCTAssertEqual(HAAddress.parse(" http://maison.local:8123/lovelace?x=1 ")?.absoluteString, "http://maison.local:8123")
         XCTAssertEqual(HAAddress.parse("https://ha.exemple.fr/")?.absoluteString, "https://ha.exemple.fr")
         for bad in ["", "  ", "a b", "ftp://x", "http://"] { XCTAssertNil(HAAddress.parse(bad), bad) }
+        // Home Assistant OS répond sur le port 80, les autres sur le 8123 : sans port, on essaie les deux.
+        XCTAssertEqual(HAAddress.candidates("192.168.1.20").map(\.absoluteString), ["http://192.168.1.20:8123", "http://192.168.1.20"])
+        XCTAssertEqual(HAAddress.candidates("maison.local:9000").map(\.absoluteString), ["http://maison.local:9000"])
+        XCTAssertEqual(HAAddress.candidates("https://ha.exemple.fr").map(\.absoluteString), ["https://ha.exemple.fr", "https://ha.exemple.fr:8123"])
+        XCTAssertEqual(HAAddress.origin(URL(string: "http://192.168.1.20:80/auth/providers")!)?.absoluteString, "http://192.168.1.20")
+        XCTAssertTrue(HAAddress.candidates("").isEmpty)
     }
+
+    func testTailscaleLog() {
+        let login = "Program starting: v1\nTo authenticate, visit:\n\thttps://login.tailscale.com/a/19f3ab\ndns 100.100.100.100\n"
+        XCTAssertEqual(Home.readTailscale(login), .login(URL(string: "https://login.tailscale.com/a/19f3ab")!))
+        XCTAssertEqual(Home.readTailscale(login + "2026/12/30 peerapi: serving on http://100.101.102.103:41234\n"), .connected("100.101.102.103"))
+        // Une ancienne adresse, d'avant le redémarrage, ne compte plus.
+        XCTAssertEqual(Home.readTailscale("peerapi: serving on http://100.101.102.103:1\n" + login), .login(URL(string: "https://login.tailscale.com/a/19f3ab")!))
+        XCTAssertEqual(Home.readTailscale("route 100.20.1.1 et 100.100.100.100"), .starting)
+    }
+
+    func testVersions() {
+        XCTAssertTrue(AppVersion.isNewer("1.10.0", than: "1.9.2")); XCTAssertFalse(AppVersion.isNewer("1.1.0", than: "1.1.0")); XCTAssertFalse(AppVersion.isNewer("1.0.9", than: "1.1.0"))
+    }
+
+    #if os(macOS)
+    func testMacServerParsing() {
+        XCTAssertEqual(MacServer.usableIP("172.30.32.1\n172.30.232.1\nfe80::1\n127.0.0.1\n192.168.1.42"), "192.168.1.42")
+        XCTAssertNil(MacServer.usableIP("169.254.3.4 fd00::1")); XCTAssertEqual(MacServer.usableIP("172.30.5.6"), "172.30.5.6")
+        XCTAssertEqual(MacServer.pick(route: "  interface: en7\n", order: "") { _ in false }, "en7")
+        let order = "(1) VPN\n(Hardware Port: x, Device: )\n(2) USB LAN\n(Hardware Port: USB, Device: en5)\n(3) Wi-Fi\n(Hardware Port: Wi-Fi, Device: en0)"
+        XCTAssertEqual(MacServer.pick(route: "interface: utun4", order: order) { $0 == "en0" }, "en0")
+    }
+
+    func testToolsReportFailures() async throws {
+        let r = try await Tool.run("/bin/echo", ["a b", "$HOME"]); XCTAssertEqual(r.out, "a b $HOME")
+        let slow = try await Tool.run("/bin/sleep", ["20"], limit: 0.3); XCTAssertEqual(slow.code, -1)
+        let echoed = try await Tool.script("on run {a, b}\nreturn b & a\nend run", ["x\" & (do shell script \"id\")", "y"]); XCTAssertEqual(echoed, "yx\" & (do shell script \"id\")")
+        XCTAssertThrowsError(try MacServer.verify(URL(filePath: "/System/Applications/Calculator.app")))
+        if let p = ProcessInfo.processInfo.environment["LOGIS_UTM"] { XCTAssertNoThrow(try MacServer.verify(URL(filePath: p))) }
+    }
+
+    /// Remplace une ancienne copie de l'app par la dernière version publiée, comme le fait le bouton « Mettre à jour ».
+    func testSelfUpdate() async throws {
+        guard let p = ProcessInfo.processInfo.environment["LOGIS_OLD_APP"] else { throw XCTSkip("à la demande") }
+        let app = URL(filePath: p), r = try await SelfUpdate.latest(repo: "TmzVQS/Logis")
+        XCTAssertTrue(SelfUpdate.isNewer(r.version, than: "1.0.5"))
+        try await SelfUpdate.install(r, replacing: app)
+        let v = NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String; XCTAssertEqual(v, r.version)
+        do { try await SelfUpdate.install(r, replacing: app); XCTFail("la même version ne doit pas se réinstaller") } catch {}
+    }
+
+    /// Vrai téléchargement de l'image officielle : long, à la demande.
+    func testRealImage() async throws {
+        guard let p = ProcessInfo.processInfo.environment["LOGIS_XZ"] else { throw XCTSkip("à la demande") }
+        let a = try await Download.github("home-assistant/operating-system", tag: "18.4", name: "haos_generic-aarch64-18.4.qcow2.xz")
+        let real = try await Tool.sha256(URL(filePath: p)); XCTAssertEqual(real, a.sha256)
+        let out = FileManager.default.temporaryDirectory.appending(path: "logis-test.qcow2"); defer { try? FileManager.default.removeItem(at: out) }
+        try await Tool.unxz(URL(filePath: p), to: out)
+        let mine = try await Tool.sha256(out), ref = try await Tool.sha256(URL(filePath: ProcessInfo.processInfo.environment["LOGIS_QCOW"]!)); XCTAssertEqual(mine, ref)
+        // Petit fichier réel, puis empreinte fausse : refusé et effacé.
+        let small = try await Download.github("TmzVQS/Logis", tag: "v1.0.0", name: "Logis-mac.zip"), f = FileManager.default.temporaryDirectory.appending(path: "logis-test.zip")
+        try await Download.fetch(small, to: f) { _ in }; XCTAssertTrue(FileManager.default.fileExists(atPath: f.path)); try FileManager.default.removeItem(at: f)
+        do { try await Download.fetch(.init(url: small.url, sha256: "00", size: 0), to: f) { _ in }; XCTFail() } catch {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: f.path))
+    }
+    #endif
 
     func testJSONKeepsTypes() throws {
         let j = try JSON(data: Data(#"{"a":true,"b":1,"c":1.5,"d":"2","e":null,"f":[1,"x"]}"#.utf8))

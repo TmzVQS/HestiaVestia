@@ -7,8 +7,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEAD_CODE_STRIPPING: YES
@@ -40,6 +40,8 @@ targets:
         UILaunchScreen: { UIColorName: LaunchBackground }
         NSLocalNetworkUsageDescription: "Logis parle à ton serveur Home Assistant sur le Wi-Fi de la maison."
         NSBonjourServices: [_home-assistant._tcp]
+        NSAppleEventsUsageDescription: "Logis crée et démarre le serveur de ta maison dans UTM."
+        NSLocationUsageDescription: "Pour placer ta maison sur la carte."
         NSLocationWhenInUseUsageDescription: "Pour savoir si tu es à la maison et lancer tes scénarios d'arrivée et de départ."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Pour lancer tes scénarios quand tu arrives ou que tu pars, même si Logis est fermée. Ta position n'est envoyée qu'à ton propre serveur."
         NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }

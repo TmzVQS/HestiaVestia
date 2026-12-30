@@ -3,12 +3,14 @@ import SwiftUI
 enum Tab: String, Hashable { case home, plan, scenarios, energy, air }
 enum Route: Hashable { case device(String), sensor(String) }
 enum Sheet: Identifiable {
-    case settings, addDevice, rooms, scenario(Scenario, new: Bool), templates
+    case settings, addDevice, rooms, setup, updates, scenario(Scenario, new: Bool), templates
     var id: String {
         switch self {
         case .settings: "settings"
         case .addDevice: "add"
         case .rooms: "rooms"
+        case .setup: "setup"
+        case .updates: "updates"
         case .templates: "templates"
         case .scenario(let s, _): s.id
         }
@@ -62,6 +64,41 @@ final class Session {
         enter(HAClient(c))
     }
 
+    /// Première connexion : l'assistant propose les étapes qui restent.
+    var showSetup = false
+    private(set) var isNewServer = false
+    func welcome(_ c: Credentials, new: Bool) {
+        showSetup = true; isNewServer = new
+        UserDefaults.standard.set(true, forKey: "setup.pending")
+        signIn(c)
+    }
+
+    /// Retient l'identité du serveur, puis le retrouve sur le Wi-Fi si son adresse a changé.
+    func follow(_ h: Home) async {
+        guard !h.isDemo, let c = credentials else { return }
+        switch h.status {
+        case .online(let remote, _):
+            guard !remote, c.serverID == nil else { return }
+            if let id = await Discovery.scan().first(where: { $0.url.host() == c.localURL.host() })?.server { update { $0.serverID = id } }
+        case .offline(let e) where e != .sessionExpired:
+            guard let id = c.serverID else { return }
+            if let f = await Discovery.scan().first(where: { $0.server == id && $0.url.host() != c.localURL.host() }), let real = try? await HALogin.find(f.url.absoluteString), case .ready(let u) = real, !Task.isCancelled { setURLs(local: u, remote: credentials?.remoteURL) }
+        default: break
+        }
+    }
+
+    private func update(_ change: (inout Credentials) -> Void) {
+        guard var c = credentials else { return }
+        change(&c); credentials = c
+        Vault.save(c, "session")
+    }
+
+    func adopt(remote: URL) {
+        guard credentials?.remoteURL != remote, let h = home else { return }
+        update { $0.remoteURL = remote }
+        if let c = credentials, let b = h.backend as? HAClient { Task { await b.adopt(c) } }
+    }
+
     func setURLs(local: URL, remote: URL?) {
         guard var c = credentials else { return }
         c.localURL = local
@@ -94,10 +131,14 @@ struct LogisApp: App {
     @State private var session = Session.shared
     @Environment(\.scenePhase) private var phase
 
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(MacDelegate.self) private var mac
+    #endif
+
     init() { Presence.shared.launch() }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             Group {
                 if let h = session.home { RootView().environment(h).id(ObjectIdentifier(h)) } else { WelcomeView() }
             }
@@ -116,6 +157,7 @@ struct LogisApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             SidebarCommands()
+            CommandGroup(after: .appInfo) { Button(SelfUpdate.menuTitle) { SelfUpdate.checkNow() } }
         }
         #endif
 
@@ -124,7 +166,7 @@ struct LogisApp: App {
             if let h = session.home { SettingsView().environment(h).environment(session).environment(\.locale, Labels.fr).frame(width: 540, height: 620) }
         }
         MenuBarExtra("Logis", systemImage: "house.fill") {
-            if let h = session.home { MenuBarPanel().environment(h).environment(\.locale, Labels.fr) } else { Text("Ouvre Logis pour te connecter.").padding() }
+            if let h = session.home { MenuBarPanel().environment(h).environment(\.locale, Labels.fr) } else { SignedOutPanel() }
         }
         .menuBarExtraStyle(.window)
         #endif
@@ -133,6 +175,7 @@ struct LogisApp: App {
 
 struct RootView: View {
     @Environment(Home.self) private var home
+    @Environment(Session.self) private var session
     @State private var nav = Nav()
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -161,6 +204,8 @@ struct RootView: View {
             Group {
                 switch s {
                 case .settings: NavigationStack { SettingsView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { nav.sheet = nil } } } }
+                case .setup: SetupView()
+                case .updates: NavigationStack { UpdatesView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { nav.sheet = nil } } } }.sheetSize()
                 case .addDevice: AddDeviceView()
                 case .rooms: RoomsView()
                 case .templates: TemplatesView()
@@ -171,6 +216,14 @@ struct RootView: View {
         }
         .environment(nav)
         .toggleStyle(.switch)
+        .task(id: home.status) { await session.follow(home) }
+        .onChange(of: home.prefs.remoteURL) { _, u in if let u, !home.isDemo { session.adopt(remote: u) } }
+        .task(id: home.loaded) {
+            guard home.loaded, !home.isDemo else { return }
+            await AppVersion.shared.check()
+            if home.needsBasics, session.isNewServer { do { try await home.applyBasics() } catch { home.show(error) } }
+            if session.showSetup { session.showSetup = false; nav.sheet = .setup }
+        }
         #if DEBUG
         .task { await openForScreenshots() }
         #endif
@@ -189,6 +242,8 @@ struct RootView: View {
         case "settings": nav.sheet = .settings
         case "add": nav.sheet = .addDevice
         case "rooms": nav.sheet = .rooms
+        case "setup": nav.sheet = .setup
+        case "updates": nav.sheet = .updates
         case "templates": nav.sheet = .templates
         case "scenario": nav.sheet = home.scenarios.last.map { .scenario($0, new: false) }
         default: break
@@ -217,8 +272,10 @@ private struct LoadingView: View {
                 Image(systemName: "wifi.exclamationmark").font(.system(size: 44)).foregroundStyle(.red)
                 Text("Maison injoignable").font(.title2.weight(.semibold))
                 Text(e.localizedDescription).multilineTextAlignment(.center).foregroundStyle(.secondary)
-                Button("Réessayer") { Task { await home.backend.wake() } }.buttonStyle(.borderedProminent)
-                Button("Changer de serveur") { session.signOut() }
+                if e == .sessionExpired { Button("Se reconnecter") { session.signOut() }.buttonStyle(.borderedProminent) } else {
+                    Button("Réessayer") { Task { await home.backend.wake() } }.buttonStyle(.borderedProminent)
+                    Button("Changer de serveur") { session.signOut() }
+                }
             } else {
                 ProgressView().controlSize(.large)
                 Text("Connexion à la maison…").foregroundStyle(.secondary)
@@ -229,6 +286,28 @@ private struct LoadingView: View {
 }
 
 #if os(macOS)
+@MainActor final class MacDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ n: Notification) {
+        if NSClassFromString("XCTestCase") != nil { return }
+        // Lancée avec la session : elle s'occupe du serveur sans ouvrir de fenêtre.
+        let e = NSAppleEventManager.shared().currentAppleEvent
+        if e?.eventID == kAEOpenApplication, e?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem { NSApp.hide(nil) }
+        SelfUpdate.start(repo: "TmzVQS/Logis")
+        ServerKeeper.shared.begin()
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
+}
+
+private struct SignedOutPanel: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Ouvre Logis pour te connecter.")
+            HStack { Button("Ouvrir Logis") { openWindow(id: "main"); NSApp.activate() }; Spacer(); Button("Quitter") { NSApp.terminate(nil) } }.buttonStyle(.borderless)
+        }.padding(14).frame(width: 280)
+    }
+}
+
 private struct MenuBarPanel: View {
     @Environment(Home.self) private var home
     @Environment(\.openWindow) private var openWindow
@@ -251,7 +330,7 @@ private struct MenuBarPanel: View {
             Divider().padding(.vertical, 4)
             HStack {
                 Button("Ouvrir Logis") {
-                    if let w = NSApp.windows.first(where: { $0.canBecomeMain }) { w.makeKeyAndOrderFront(nil) }
+                    if let w = NSApp.windows.first(where: { $0.canBecomeMain && $0.identifier?.rawValue.hasPrefix("main") == true }) { w.makeKeyAndOrderFront(nil) } else { openWindow(id: "main") }
                     NSApp.activate()
                 }
                 Spacer()

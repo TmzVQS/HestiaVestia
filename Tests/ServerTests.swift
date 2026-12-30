@@ -19,9 +19,9 @@ final class ServerTests: XCTestCase {
     }
 
     func testWrongPasswordAndWrongServer() async throws {
-        try await HALogin(base: base).check()
+        let f = try await HALogin(base: base).probe(); XCTAssertEqual(f, .ready(base))
         do { _ = try await HALogin(base: base).start(user: "test", password: "non"); XCTFail() } catch { XCTAssertEqual(error as? HAError, .wrongCredentials) }
-        do { try await HALogin(base: URL(string: "http://127.0.0.1:1")!).check(); XCTFail() } catch { XCTAssertEqual(error as? HAError, .unreachable) }
+        do { _ = try await HALogin.find("http://127.0.0.1:1"); XCTFail() } catch { XCTAssertEqual(error as? HAError, .unreachable) }
     }
 
     @MainActor func testDevicesAndCommands() async throws {

@@ -9,6 +9,8 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 <p><img src="docs/scenarios.png" alt="Liste des scénarios" width="260"> <img src="docs/editeur.png" alt="Éditeur de scénario" width="260"> <img src="docs/air.png" alt="Qualité de l'air" width="260"></p>
 <p><img src="docs/mac.png" alt="Logis sur Mac" width="800"></p>
 
+<p><img src="docs/mise-en-route.png" alt="Assistant de mise en route" width="260"> <img src="docs/mises-a-jour.png" alt="Mises à jour de Home Assistant" width="260"></p>
+
 *Captures faites avec la maison de démonstration.*
 
 ## Ce que ça fait
@@ -19,6 +21,8 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 - **Énergie** : consommation et coût par appareil, par jour, semaine, mois et année.
 - **Air** : particules fines, humidité, température, et l'état du filtre.
 - **Ajout d'appareils** : toutes les marques prises en charge par Home Assistant.
+- **Serveur** : Logis installe Home Assistant sur ton Mac, règle le compte et la maison, puis propose ses mises à jour, avec une sauvegarde avant.
+- **Extensions et accès de l'extérieur** : Dreame Vacuum, Xiaomi Home et Tailscale s'installent depuis l'app.
 - **Siri et Raccourcis**, et un accès rapide dans la barre des menus du Mac.
 
 ## À savoir
@@ -26,30 +30,33 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 - **L'énergie est estimée** pour les appareils sans compteur, à partir de leur état. Les valeurs se règlent. Une prise qui mesure la consommation donne un vrai chiffre.
 - **Les départs demandent une adresse extérieure** : une fois hors du Wi-Fi, l'iPhone doit pouvoir joindre le serveur (voir le guide, étape 5).
 - **La présence dans une pièce demande un capteur** de présence. Le GPS n'est pas assez précis et le robot ne voit pas les gens.
-- **Première version** : testée avec un vrai Home Assistant et des appareils simulés, pas encore avec de vrais appareils Xiaomi.
+- **Pas encore essayé avec de vrais appareils Xiaomi** : les tests utilisent un vrai Home Assistant et des appareils simulés.
+- **Installation du serveur sur Mac** : chaque étape a été vérifiée séparément, mais la création complète dans UTM n'a pas encore été essayée du début à la fin.
+- **Connexions vers l'extérieur** : l'app interroge GitHub une fois par jour pour savoir si une nouvelle version existe. Quand tu places ta maison par son adresse, celle-ci est cherchée dans Plans d'Apple.
 
 ## Installer
 
 | | Fichier | Il faut |
 |---|---|---|
 | Mac | [Logis-mac.zip](https://github.com/TmzVQS/Logis/releases/latest/download/Logis-mac.zip) | macOS 15 ou plus récent |
-| iPhone, iPad | [Logis.ipa](https://github.com/TmzVQS/Logis/releases/latest/download/Logis.ipa) | iOS 18 ou plus récent, et Sideloadly ou AltStore |
+| iPhone, iPad | [Logis.ipa](https://github.com/TmzVQS/Logis/releases/latest/download/Logis.ipa) | iOS 18 ou plus récent, et un outil de signature comme [MacWiFiSigner](https://github.com/TmzVQS/MacWiFiSigner) |
 
-Suis le [guide d'installation](docs/INSTALLATION.md). Pour voir l'app sans rien installer d'autre, choisis « Essayer avec une maison de démonstration » au premier lancement.
+Suis le [guide d'installation](docs/INSTALLATION.md). Sur Mac, Logis se met ensuite à jour seule, après ton accord. Pour voir l'app sans rien installer d'autre, choisis « Essayer avec une maison de démonstration » au premier lancement.
 
 ## Construire
 
-Il faut Xcode et XcodeGen.
+Il faut Xcode. `Logis.xcodeproj` est généré par XcodeGen à partir de `project.yml` : modifie ce dernier, puis lance `xcodegen`.
 
 ```sh
 tools/build.sh mac      # ou ios
 tools/test.sh           # tests rapides
 TestServer/run.sh start && tools/test.sh server   # tests contre un vrai Home Assistant (podman)
-tools/package.sh        # dist/Logis.app et dist/Logis.ipa
+tools/test.sh haos http://adresse:8123            # mise en route d'un Home Assistant OS neuf
+tools/package.sh        # dist/Logis-mac.zip et dist/Logis.ipa
 ```
 
 ## Licence et crédits
 
-[GPL-3.0](LICENSE). La consommation estimée des ampoules s'appuie sur les mesures de [Powercalc](https://github.com/bramstroker/homeassistant-powercalc). La carte du robot vient de l'extension [Dreame Vacuum](https://github.com/Tasshack/dreame-vacuum).
+[GPL-3.0](LICENSE). La consommation estimée des ampoules s'appuie sur les mesures de [Powercalc](https://github.com/bramstroker/homeassistant-powercalc). La création du serveur dans UTM reprend les réglages de l'[installateur officiel](https://github.com/home-assistant/installer) de Home Assistant (Apache 2.0). La carte du robot vient de l'extension [Dreame Vacuum](https://github.com/Tasshack/dreame-vacuum).
 
 Projet indépendant, sans lien avec Xiaomi, Apple ou Home Assistant.

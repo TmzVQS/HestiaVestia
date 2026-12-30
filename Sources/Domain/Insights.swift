@@ -40,7 +40,7 @@ enum AirQuality {
 }
 
 struct Insight: Identifiable {
-    enum Action { case turnOff([String]), device(String), scenario(Scenario), none }
+    enum Action { case turnOff([String]), device(String), scenario(Scenario), open(Sheet), none }
     let id: String
     let level: Level
     let symbol: String
@@ -86,6 +86,14 @@ extension Home {
         if let me, me.state == "not_home" {
             let on = controllable.filter { $0.primary.isOn && $0.kind != .vacuum }
             if !on.isEmpty { out.append(Insight(id: "away", level: .warning, symbol: "figure.walk.departure", title: "Tu es dehors et \(on.count == 1 ? "\(on[0].name) tourne" : "\(on.count) appareils tournent") encore", detail: on.map(\.name).formatted(.list(type: .and).locale(Labels.fr)), action: .turnOff(on.map(\.primary.id)), actionLabel: "Éteindre")) }
+        }
+        let new = updates
+        if isAdmin, !new.isEmpty {
+            out.append(Insight(id: "updates", level: .info, symbol: "arrow.down.circle.fill", title: new.count == 1 ? "Une mise à jour est prête" : "\(new.count) mises à jour sont prêtes",
+                               detail: new.map { "\($0.name) \($0.to)" }.prefix(3).joined(separator: ", "), action: .open(.updates), actionLabel: "Voir"))
+        }
+        if let v = AppVersion.shared.newer {
+            out.append(Insight(id: "logis", level: .info, symbol: "iphone.gen3.badge.exclamationmark", title: "Logis \(v) est disponible", detail: "Ton Mac peut l'installer sur cet appareil.", action: .open(.settings), actionLabel: "Voir"))
         }
         return out.sorted { ($0.level, $1.id) > ($1.level, $0.id) }
     }

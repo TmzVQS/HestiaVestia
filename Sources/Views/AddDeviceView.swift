@@ -13,8 +13,8 @@ struct AddDeviceView: View {
     private let guides = [
         Guide(handler: "yeelight", title: "Ampoule Mi ou Yeelight", symbol: "lightbulb.fill", detail: "Avec son adresse IP", help: "Il faut d'abord activer le « Contrôle LAN » de l'ampoule dans l'app Yeelight (même compte Xiaomi). Son adresse IP se trouve dans l'app Yeelight, dans Xiaomi Home ou dans ta box."),
         Guide(handler: "xiaomi_miio", title: "Purificateur ou ventilateur Xiaomi", symbol: "air.purifier.fill", detail: "Compte Xiaomi, ou adresse IP et jeton", help: "Entre ton compte Xiaomi et sa région : Home Assistant récupère le jeton de l'appareil puis lui parle directement sur ton Wi-Fi. Tu peux aussi cocher la saisie manuelle pour donner l'adresse IP et le jeton."),
-        Guide(handler: "dreame_vacuum", title: "Robot S10+ avec sa carte", symbol: "robotic.vacuum.fill", detail: "Extension « Dreame Vacuum »", help: "Choisis le compte Xiaomi Home. La carte de la maison arrive après un nettoyage complet.", custom: true),
-        Guide(handler: "xiaomi_home", title: "Tout le compte Xiaomi Home", symbol: "house.and.flag.fill", detail: "Extension officielle « Xiaomi Home »", help: "Utile si un appareil refuse la connexion directe. Les commandes passent alors en partie par le cloud de Xiaomi.", custom: true),
+        Guide(handler: "dreame_vacuum", title: "Robot S10+ avec sa carte", symbol: "robotic.vacuum.fill", detail: "Avec l'extension « Dreame Vacuum »", help: "Choisis le compte Xiaomi Home. La carte de la maison arrive après un nettoyage complet.", custom: true),
+        Guide(handler: "xiaomi_home", title: "Tout le compte Xiaomi Home", symbol: "house.and.flag.fill", detail: "Avec l'extension de Xiaomi", help: "Utile si un appareil refuse la connexion directe. Les commandes passent alors en partie par le cloud de Xiaomi.", custom: true),
     ]
 
     var body: some View {
@@ -31,7 +31,7 @@ struct AddDeviceView: View {
                     Section("Tes appareils Xiaomi") {
                         ForEach(guides) { g in
                             NavigationLink {
-                                if g.custom && !all.contains(where: { $0.id == g.handler }) { MissingExtension(name: g.title, handler: g.handler) }
+                                if let x = Home.Extension(rawValue: g.handler), !all.contains(where: { $0.id == g.handler }) { ExtensionView(title: g.title, help: g.help, item: x, close: { dismiss() }) }
                                 else { FlowView(handler: g.handler, title: g.title, help: g.help, resume: nil, close: { dismiss() }) }
                             } label: {
                                 Label { VStack(alignment: .leading, spacing: 2) { Text(g.title).font(.headline); Text(g.detail).font(.subheadline).foregroundStyle(.secondary) } } icon: { Image(systemName: g.symbol) }.padding(.vertical, 4)
@@ -63,20 +63,56 @@ struct AddDeviceView: View {
     private func name(_ h: String) -> String { all.first { $0.id == h }?.name ?? h }
 }
 
-private struct MissingExtension: View {
-    @Environment(Session.self) private var session
-    let name: String
-    let handler: String
+/// Installe une extension de la Marketplace, puis enchaîne sur la connexion de l'appareil.
+private struct ExtensionView: View {
+    @Environment(Home.self) private var home
+    let title: String
+    let help: String
+    let item: Home.Extension
+    let close: () -> Void
+    private enum Phase: Equatable { case ask, working(String), restart, ready }
+    @State private var phase = Phase.ask
+    @State private var error: String?
+    @State private var updates = false
+
     var body: some View {
-        ContentUnavailableView {
-            Label("Extension à installer", systemImage: "puzzlepiece.extension.fill")
-        } description: {
-            Text("« \(handler == "dreame_vacuum" ? "Dreame Vacuum" : "Xiaomi Home") » n'est pas encore dans ton Home Assistant. Installe-la une fois avec HACS, redémarre Home Assistant, puis reviens ici.")
-        } actions: {
-            Link("Voir l'extension", destination: URL(string: handler == "dreame_vacuum" ? "https://github.com/Tasshack/dreame-vacuum" : "https://github.com/XiaoMi/ha_xiaomi_home")!).buttonStyle(.borderedProminent)
-            Link("Installer HACS", destination: URL(string: "https://www.hacs.xyz/docs/use/")!)
+        if phase == .ready { FlowView(handler: item.rawValue, title: title, help: help, resume: nil, close: close) } else {
+            Form {
+                Section {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Logis va installer « \(item.name) »", systemImage: "puzzlepiece.extension.fill").font(.headline)
+                        Text(item == .dreame ? "C'est elle qui apporte la carte du robot, les pièces et l'usure des brosses." : "L'extension de Xiaomi, pour tous les appareils de ton compte.").foregroundStyle(.secondary)
+                    }
+                    LabeledContent("Auteur") { Link(item.repository, destination: URL(string: "https://github.com/\(item.repository)")!) }
+                } footer: {
+                    Text("Elle vient de la Marketplace, pas de l'équipe de Home Assistant, qui ne contrôle pas son code. Une fois installée, elle a accès à tout ton serveur. En continuant, tu acceptes l'avertissement de la Marketplace.")
+                }
+                Section {
+                    switch phase {
+                    case .working(let t): HStack(spacing: 12) { ProgressView().controlSize(.small); Text(t) }
+                    case .restart: Button("Redémarrer Home Assistant") { run("Redémarrage… environ une minute") { try await home.restart(); try await settle() } }
+                    default: if home.hasMarketplace { Button("Installer et continuer") { run("Installation…") { try await home.install(item); try await settle() } } } else {
+                        Text("Il faut d'abord mettre Home Assistant à jour (2026.11 ou plus récent)."); Button("Voir les mises à jour") { updates = true }
+                    }
+                    }
+                    if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
+                } footer: { if phase == .restart { Text("Home Assistant doit redémarrer pour la charger. Tes scénarios s'arrêtent pendant ce temps.") } }
+            }
+            .formStyle(.grouped).navigationTitle(title).inlineTitle()
+            .navigationDestination(isPresented: $updates) { UpdatesView() }
         }
-        .navigationTitle(name).inlineTitle()
+    }
+
+    private func settle() async throws {
+        for _ in 0..<10 {
+            if await home.isInstalled(item), !(await home.restartNeeded()) { phase = .ready; return }
+            try await Task.sleep(for: .seconds(1))
+        }
+        phase = .restart
+    }
+    private func run(_ t: String, _ w: @escaping () async throws -> Void) {
+        error = nil; phase = .working(t)
+        Task { do { try await w() } catch { self.error = error.localizedDescription; phase = .ask } }
     }
 }
 

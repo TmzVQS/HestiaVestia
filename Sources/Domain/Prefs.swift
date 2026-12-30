@@ -10,6 +10,10 @@ struct Prefs: Codable, Equatable, Sendable {
     var roomAreas: [String: String] = [:]
     var tariff: Tariff?
     var profiles: [String: PowerProfile]?
+    /// Adresse de l'extérieur : réglée une fois, elle sert à tous les appareils.
+    var remoteURL: URL?
+    /// Vrai tant que la place de la maison n'est que devinée d'après Internet.
+    var roughPlace: Bool?
 
     init() {}
     init(from d: Decoder) throws {
@@ -19,6 +23,8 @@ struct Prefs: Codable, Equatable, Sendable {
         roomAreas = (try? c.decode([String: String].self, forKey: .roomAreas)) ?? [:]
         tariff = try? c.decode(Tariff.self, forKey: .tariff)
         profiles = try? c.decode([String: PowerProfile].self, forKey: .profiles)
+        remoteURL = try? c.decode(URL.self, forKey: .remoteURL)
+        roughPlace = try? c.decode(Bool.self, forKey: .roughPlace)
     }
     init(json: JSON) {
         self = (try? json.data()).flatMap { try? JSONDecoder().decode(Prefs.self, from: $0) } ?? Prefs()

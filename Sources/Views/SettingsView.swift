@@ -22,6 +22,8 @@ struct SettingsView: View {
                     case .offline: Text("Hors ligne").foregroundStyle(.secondary); Image(systemName: "wifi.slash").foregroundStyle(.red)
                     }
                 }
+                NavigationLink { UpdatesView() } label: { LabeledContent("Mises à jour") { let n = home.updates.count; Text(n == 0 ? "À jour" : "\(n)") } }
+                if !home.isDemo { NavigationLink("Mise en route") { SetupList() } }
                 if case .online(_, let v) = home.status, Self.isOld(v) {
                     Label("Cette version de Home Assistant contient une faille critique. Mets-le à jour en 2026.12.2 ou plus récent.", systemImage: "exclamationmark.shield.fill").font(.subheadline).foregroundStyle(.red)
                 }
@@ -29,13 +31,18 @@ struct SettingsView: View {
             if !home.isDemo {
                 Section {
                     TextField("À la maison", text: $local, prompt: Text("192.168.1.20")).urlInput()
+                    NavigationLink("Accès de l'extérieur") { RemoteView() }
                     TextField("De l'extérieur", text: $remote, prompt: Text("Facultatif")).urlInput()
                     Button(checking ? "Vérification…" : "Enregistrer les adresses", action: saveURLs).disabled(checking || !changed)
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
-                } header: { Text("Adresses") } footer: { Text("Donne une adresse IP fixe à ton serveur dans ta box. Pour l'extérieur, Tailscale (gratuit) évite d'ouvrir ta box sur Internet : installe-le sur le serveur et l'iPhone, puis entre ici l'adresse en 100.x.x.x.") }
+                } header: { Text("Adresses") } footer: { Text("Si ta box change l'adresse du serveur, Logis le retrouve sur le Wi-Fi.") }
             }
+            #if os(macOS)
+            MacServerSection()
+            #endif
             LocationSection()
             TariffSection()
+            AppUpdateSection()
             Section {
                 Button(home.isDemo ? "Quitter la démonstration" : "Se déconnecter", role: home.isDemo ? nil : .destructive) { if home.isDemo { session.signOut() } else { confirm = true } }
                     .confirmationDialog("Se déconnecter de la maison ?", isPresented: $confirm, titleVisibility: .visible) { Button("Se déconnecter", role: .destructive) { session.signOut() } } message: { Text("L'historique d'énergie gardé sur cet appareil sera effacé. Tes scénarios restent dans Home Assistant.") }
@@ -55,17 +62,24 @@ struct SettingsView: View {
 
     private func saveURLs() {
         error = nil
-        guard let l = HAAddress.parse(local) else { error = HAError.badAddress.localizedDescription; return }
-        let r = HAAddress.parse(remote)
+        guard let l = local == session.credentials?.localURL.absoluteString ? session.credentials?.localURL : HAAddress.parse(local) else { error = HAError.badAddress.localizedDescription; return }
+        let r = remote == session.credentials?.remoteURL?.absoluteString ? session.credentials?.remoteURL : HAAddress.parse(remote)
         if r == nil && !remote.trimmingCharacters(in: .whitespaces).isEmpty { error = HAError.badAddress.localizedDescription; return }
         checking = true
         Task {
             defer { checking = false }
             // Une faute de frappe couperait l'accès à la maison : chaque nouvelle adresse est essayée avant.
-            for u in [l != session.credentials?.localURL ? l : nil, r != session.credentials?.remoteURL ? r : nil].compactMap({ $0 }) {
-                do { try await HALogin(base: u).check() } catch { self.error = "\(u.absoluteString) : \(error.localizedDescription)"; return }
+            @MainActor func real(_ u: URL, _ typed: String, _ old: URL?) async -> URL? {
+                if u == old { return u }
+                do { return try await HALogin.find(typed).url } catch { self.error = "\(typed) : \(error.localizedDescription)"; return nil }
             }
-            session.setURLs(local: l, remote: r)
+            guard let l = await real(l, local, session.credentials?.localURL) else { return }
+            var out: URL?
+            if let r { out = await real(r, remote, session.credentials?.remoteURL); if out == nil { return } }
+            // Retirée ici, elle doit l'être aussi des réglages partagés.
+            home.prefs.remoteURL = out
+            try? await Task.sleep(for: .seconds(1))
+            session.setURLs(local: l, remote: out)
         }
     }
 }

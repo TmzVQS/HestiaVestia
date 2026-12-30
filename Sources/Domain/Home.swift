@@ -34,6 +34,8 @@ final class Home {
     @ObservationIgnored private var awaitingSnapshot = true
     @ObservationIgnored let energy: EnergyStore
 
+    @ObservationIgnored private(set) lazy var updater = Updater(self)
+
     init(_ backend: any HABackend) {
         self.backend = backend
         energy = EnergyStore(folder: backend.isDemo || NSClassFromString("XCTestCase") != nil ? nil : Vault.folder)
@@ -93,6 +95,8 @@ final class Home {
             await energy.refresh(self)
         } catch { show(error) }
     }
+
+    func refreshConfig() async { config = (try? await backend.send("get_config")) ?? config }
 
     private func loadRegistries() async throws {
         async let user = backend.send("auth/current_user")

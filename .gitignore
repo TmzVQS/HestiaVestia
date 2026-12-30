@@ -2,6 +2,7 @@
 build/
 dist/
 DerivedData/
-*.xcodeproj/
+xcuserdata/
+*.xcuserstate
 __pycache__/
 TestServer/.run/

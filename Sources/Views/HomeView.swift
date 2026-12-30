@@ -11,6 +11,7 @@ struct HomeView: View {
             LazyVStack(alignment: .leading, spacing: 16) {
                 StatusStrip()
                 if case .offline(let e) = home.status { OfflineCard(error: e) }
+                SetupCard()
                 ForEach(home.notices) { n in NoticeCard(notice: n) }
                 insights
                 ambiances
@@ -191,6 +192,7 @@ struct InsightRow: View {
                     case .turnOff(let ids): ids.compactMap { home.entity($0) }.forEach { home.set($0, on: false) }
                     case .device(let id): if let d = home.device(id) { nav.open(d) }
                     case .scenario(let s): nav.newScenario(s)
+                    case .open(let s): nav.sheet = s
                     case .none: break
                     }
                 }

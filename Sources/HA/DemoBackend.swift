@@ -56,6 +56,8 @@ actor DemoBackend: HABackend {
         s("person.moi", "home", ["friendly_name": "Camille", "user_id": "demo"])
         s("zone.home", "1", ["friendly_name": "Maison", "latitude": 48.8584, "longitude": 2.2945, "radius": 100])
         s("weather.maison", "partlycloudy", ["friendly_name": "Maison", "temperature": 7.4, "humidity": 81, "temperature_unit": "°C"])
+        s("update.home_assistant_core_update", "on", ["friendly_name": "Home Assistant Core Update", "title": "Home Assistant Core", "installed_version": "2026.12.3", "latest_version": "2026.12.4", "supported_features": 11, "in_progress": false, "release_summary": "Corrections de sécurité et de stabilité."])
+        s("update.dreame_vacuum", "on", ["friendly_name": "Dreame Vacuum", "title": "Dreame Vacuum", "installed_version": "v2.0.4", "latest_version": "v2.0.5", "supported_features": 3, "in_progress": false, "release_summary": "Carte plus rapide à charger."])
         s("scene.soiree", "unknown", ["friendly_name": "Soirée", "id": "demo_soiree", "icon": "mdi:sofa", "entity_id": ["light.salon", "light.chevet"]])
         s("scene.lecture", "unknown", ["friendly_name": "Lecture", "id": "demo_lecture", "icon": "mdi:book-open-variant", "entity_id": ["light.chevet"]])
         let evening = Scenario(name: "Retour le soir", icon: "house.fill", mode: .always,
@@ -107,7 +109,7 @@ actor DemoBackend: HABackend {
                 var o: [String: JSON] = ["ei": .string(e), "di": .string(d), "pl": "demo"]
                 if let c { o["ec"] = JSON(c == "config" ? 0 : 1) }
                 return .object(o)
-            })]
+            } + [["ei": "update.home_assistant_core_update", "pl": "hassio"], ["ei": "update.dreame_vacuum", "pl": "marketplace"]])]
         case "config/device_registry/list":
             return .array(devices.map { id, d in ["id": .string(id), "name": .string(d.name), "manufacturer": .string(d.maker), "model": .string(d.model), "area_id": d.area.map { .string($0) } ?? .null] })
         case "config/area_registry/list": return .array(areas.map { ["area_id": .string($0.0), "name": .string($0.1)] })
