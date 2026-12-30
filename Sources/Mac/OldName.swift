@@ -24,10 +24,8 @@ import ServiceManagement
         }
         // Un seul essai : un refus de macOS ne doit pas la faire se relancer sans fin.
         d.set(true, forKey: tried)
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "while kill -0 $2 2>/dev/null; do sleep 0.2; done; if [ ! -e \"$1\" ] && /bin/mv \"$0\" \"$1\"; then /usr/bin/open \"$1\"; else /usr/bin/open \"$0\"; fi", app.path, new.path, "\(ProcessInfo.processInfo.processIdentifier)"]
-        guard (try? p.run()) != nil else { return false }
+        let pid = ProcessInfo.processInfo.processIdentifier
+        guard SelfUpdate.detached("while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done; [ ! -e \"$2\" ] && /bin/mv \"$1\" \"$2\" && set -- \"$2\"; \(SelfUpdate.reopen)", [app.path, new.path]) else { return false }
         if SMAppService.mainApp.status == .enabled { d.set(true, forKey: login); try? SMAppService.mainApp.unregister() }
         NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
         return true

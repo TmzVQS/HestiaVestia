@@ -7,8 +7,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "2.2.3"
-    CURRENT_PROJECT_VERSION: "25"
+    MARKETING_VERSION: "2.2.4"
+    CURRENT_PROJECT_VERSION: "26"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEAD_CODE_STRIPPING: YES
