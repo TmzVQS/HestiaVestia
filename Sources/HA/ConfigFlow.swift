@@ -123,6 +123,16 @@ struct FlowStep: Sendable {
         }
     }
 
+    /// Dans un long formulaire, ce qui est déjà bien réglé se range à part : il ne reste que l'essentiel.
+    var extras: [Field] {
+        guard fields.count > 5 else { return [] }
+        let v = start
+        return fields.filter { f in
+            if case .text = f.kind { return false }
+            return f.kind != .unsupported && errors[f.name] == nil && (!f.required || f.kind == .toggle || v[f.name] != nil || !f.initial.isNull)
+        }
+    }
+
     /// Ce qui est déjà rempli à l'ouverture de l'étape.
     var start: [String: JSON] {
         var v = Dictionary(fields.filter { !$0.initial.isNull && $0.initial.text != "" || !$0.initial.array.isEmpty }.map { ($0.name, $0.initial) }, uniquingKeysWith: { $1 })

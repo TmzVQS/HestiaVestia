@@ -171,7 +171,12 @@ private struct FlowView: View {
                         if !d.text.isEmpty { Text((try? AttributedString(markdown: d.text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(d.text)).font(.subheadline).foregroundStyle(.secondary) }
                         if let i = d.image.flatMap(Image.init(data:)) { i.resizable().scaledToFit().frame(maxWidth: 280, minHeight: 80, maxHeight: 140).clipShape(.rect(cornerRadius: 10)).frame(maxWidth: .infinity).accessibilityLabel("Image à recopier") }
                     }
-                    ForEach(s.fields) { f in if f.kind != .unsupported { field(f, s) } }
+                    let extras = s.extras, hidden = Set(extras.map(\.name))
+                    ForEach(s.fields) { f in if f.kind != .unsupported, !hidden.contains(f.name) { field(f, s) } }
+                    if !extras.isEmpty {
+                        DisclosureGroup("Autres options (déjà réglées)") { ForEach(extras) { field($0, s) } }
+                    }
+                    if s.handler == "dreame_vacuum", s.step == "dvc" { Text("Logis n'en a pas besoin : laisse vide et continue.").font(.subheadline) }
                     ForEach(s.errors.sorted { $0.key < $1.key }, id: \.key) { k, v in
                         Label((k == "base" ? "" : "\(label(k, s)) : ") + (s.text(texts, "error.\(v)") ?? v.replacingOccurrences(of: "_", with: " ")), systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(.red)
                     }

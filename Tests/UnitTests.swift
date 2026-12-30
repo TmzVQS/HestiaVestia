@@ -323,6 +323,10 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(user.start["configuration_type"]?.string, "mi")
         let o = step("options", [["name": "hidden", "required": true, "default": [], "selector": ["select": ["options": ["a", "b"], "multiple": true]]], ["name": "name", "required": true, "default": "Robot", "type": "string"]])
         XCTAssertTrue(o.complete(o.start)); XCTAssertFalse(o.complete([:]))
+        XCTAssertTrue(o.extras.isEmpty)
+        let toggles: [JSON] = (0..<5).map { ["name": .string("t\($0)"), "required": true, "default": false, "type": "boolean"] }
+        let long = step("options", [["name": "name", "required": true, "default": "Robot", "type": "string"], ["name": "pays", "required": true, "selector": ["select": ["options": ["a"]]]]] + toggles)
+        XCTAssertEqual(long.extras.map(\.name), (0..<5).map { "t\($0)" })
         let c = FlowStep.split("## Vérification du captcha requise.\n![captcha](data:image/jpeg;base64,/9j/4AAQ)")
         XCTAssertEqual(c.text, "Vérification du captcha requise."); XCTAssertEqual(c.image, Data(base64Encoded: "/9j/4AAQ"))
         XCTAssertNil(FlowStep.split("Rien à voir").image)
