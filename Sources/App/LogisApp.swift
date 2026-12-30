@@ -163,7 +163,7 @@ struct LogisApp: App {
 
         #if os(macOS)
         Settings {
-            if let h = session.home { SettingsView().environment(h).environment(session).environment(\.locale, Labels.fr).frame(width: 540, height: 620) }
+            if let h = session.home { NavigationStack { SettingsView() }.environment(h).environment(session).environment(\.locale, Labels.fr).frame(width: 540, height: 620) }
         }
         MenuBarExtra("Logis", systemImage: "house.fill") {
             if let h = session.home { MenuBarPanel().environment(h).environment(\.locale, Labels.fr) } else { SignedOutPanel() }

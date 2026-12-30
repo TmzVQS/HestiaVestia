@@ -170,7 +170,7 @@ struct WelcomeView: View {
         TextField(p, text: text).textFieldStyle(.plain).padding(14).background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 14)).focused($focus, equals: f).onSubmit(go).submitLabel(.continue)
     }
     private func secure(_ p: String, _ t: Binding<String>, _ f: Field, _ go: @escaping () -> Void) -> some View {
-        SecureField(p, text: t).textFieldStyle(.plain).padding(14).background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 14)).focused($focus, equals: f).onSubmit(go).submitLabel(.go)
+        SecretField(p, text: t).textFieldStyle(.plain).padding(14).background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 14)).focused($focus, equals: f).onSubmit(go).submitLabel(.go)
     }
 
     private func run(_ work: @escaping () async throws -> Void) {

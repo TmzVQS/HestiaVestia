@@ -32,8 +32,8 @@ private struct PasswordView: View {
             Form {
                 Section {
                     LabeledContent("Identifiant", value: account.username)
-                    SecureField("Nouveau mot de passe", text: $password).textContentType(.newPassword)
-                    SecureField("Encore le mot de passe", text: $again).textContentType(.newPassword).onSubmit(save)
+                    SecretField("Nouveau mot de passe", text: $password).textContentType(.newPassword)
+                    SecretField("Encore le mot de passe", text: $again).textContentType(.newPassword).onSubmit(save)
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                 } footer: { Text("8 caractères ou plus. Tes appareils déjà connectés le restent.") }
             }
