@@ -38,8 +38,8 @@ final class UnitTests: XCTestCase {
     /// Le cas qui bloquait l'installation : VPN actif, prise Ethernet branchée sans box, vrai réseau en Wi-Fi.
     func testPicksTheCardThatReachesTheBox() {
         typealias L = MacServer.Link
-        let vpn = L(service: "V", name: "utun5", addresses: ["10.2.0.2"], router: "10.2.0.2"), dead = L(service: "E", name: "en0", addresses: ["169.254.188.225"], router: nil)
-        let wifi = L(service: "W", name: "en1", addresses: ["192.168.1.67"], router: "192.168.1.1"), wired = L(service: "E", name: "en0", addresses: ["192.168.1.30"], router: "192.168.1.1")
+        let vpn = L(service: "V", name: "utun5", addresses: ["10.2.0.2"], router: "10.2.0.2"), dead = L(service: "E", name: "en0", addresses: ["169.254.10.20"], router: nil)
+        let wifi = L(service: "W", name: "en1", addresses: ["192.168.1.20"], router: "192.168.1.1"), wired = L(service: "E", name: "en0", addresses: ["192.168.1.30"], router: "192.168.1.1")
         let order = ["E", "W", "V"]
         XCTAssertEqual(MacServer.usable([vpn, wifi, dead], order: order), ["en1"])
         XCTAssertEqual(MacServer.usable([vpn, wifi, wired], order: order), ["en0", "en1"])
