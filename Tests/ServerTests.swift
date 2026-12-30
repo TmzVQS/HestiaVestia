@@ -316,3 +316,13 @@ final class ServerTests: XCTestCase {
         h.toggle(l); try await Task.sleep(for: .seconds(1)); XCTAssertEqual(l.isOn, !was)
     }
 }
+
+extension ServerTests {
+    /// À la demande, avec l'extension Dreame Vacuum installée sur le serveur d'essai (LOGIS_DREAME=1).
+    @MainActor func testTidyRobotMap() async throws {
+        guard ProcessInfo.processInfo.environment["LOGIS_DREAME"] != nil else { throw XCTSkip("à la demande") }
+        let (h, _) = try await connect()
+        try await h.tidyRobotMap()
+        XCTAssertEqual(h.prefs.tidyMap, true)
+    }
+}
