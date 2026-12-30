@@ -332,6 +332,16 @@ final class CatalogTests: XCTestCase {
         XCTAssertNil(FlowStep.split("Rien à voir").image)
     }
 
+    @MainActor func testDreameRobotEntities() {
+        func e(_ id: String, _ k: String, _ st: String = "x") -> Entity { let x = Entity(id, compressed: ["s": .string(st)]); x.registry.platform = "dreame_vacuum"; x.registry.translationKey = k; return x }
+        let room = e("select.robot_room_3_suction_level", "suction_level"), all = e("select.robot_suction_level", "suction_level")
+        XCTAssertEqual(Catalog.robotRoom(room.id), 3); XCTAssertNil(Catalog.robotRoom(all.id)); XCTAssertNil(Catalog.robotRoom("sensor.robot_current_room"))
+        XCTAssertEqual(Catalog.place(room, label: "x"), .hidden); XCTAssertEqual(Catalog.place(all, label: "x"), .setting); XCTAssertEqual(Catalog.place(e("sensor.robot_task_status", "task_status"), label: "x"), .advanced)
+        Labels.server = ["component.dreame_vacuum.entity.sensor.water_tank.state.installed": "Installée"]; defer { Labels.server = [:] }
+        XCTAssertEqual(Labels.state(e("sensor.robot_water_tank", "water_tank", "installed")), "Installée")
+        XCTAssertEqual(FlowStep.tidyMap(["name", "path"]).strings.filter { $0 == "name" }.count, 1); XCTAssertTrue(FlowStep.tidyMap(["path"]).strings.contains("path"))
+    }
+
     func testTicketRefusesAnythingElse() {
         let t = Ticket(u: URL(string: "http://192.168.1.20")!, r: nil, t: "abc.def")
         XCTAssertEqual(Ticket(text: t.text), t)

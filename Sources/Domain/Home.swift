@@ -22,6 +22,7 @@ final class Home {
     var needsBackup = false
     /// Double masqué → appareil montré à sa place.
     private var twins: [String: String] = [:]
+    private var wordsFor: Set<String> = []
     var toast: Toast?
     var prefs = Prefs() { didSet { if prefs != oldValue && prefsReady { savePrefs() } } }
     @ObservationIgnored private var prefsReady = false
@@ -98,12 +99,22 @@ final class Home {
             async let settings: Void = loadPrefs()
             async let services = try? backend.send("get_services")
             async let general: Void = refreshConfig()
-            _ = await (changes, messages, settings, general)
+            async let words: Void = loadWords()
+            _ = await (changes, messages, settings, general, words)
             hasCleanService = (await services?["dreame_vacuum"]["vacuum_clean_segment"].isNull) == false
             Presence.shared.connected(self)
             if isAdmin, !isDemo, components.contains("backup"), let b = try? await backups() { note(b) }
             await energy.refresh(self)
         } catch { show(error) }
+    }
+
+    /// Les mots français des états, demandés à Home Assistant pour les extensions vraiment utilisées.
+    private func loadWords() async {
+        let used = Set(registry.values.filter { $0.translationKey != nil }.map(\.platform)).subtracting([""])
+        guard !isDemo, !used.isEmpty, used != wordsFor else { return }
+        guard let r = try? await backend.send("frontend/get_translations", ["language": "fr", "category": "entity", "integration": .array(used.sorted().map { .string($0) })]) else { return }
+        wordsFor = used
+        Labels.server = r["resources"].object.compactMapValues(\.string).filter { $0.key.contains(".state.") }
     }
 
     private func watchRegistries() async {
@@ -143,7 +154,7 @@ final class Home {
 
     private func scheduleReload() {
         reload?.cancel()
-        reload = Task { try? await Task.sleep(for: .milliseconds(400)); if !Task.isCancelled { try? await loadRegistries() } }
+        reload = Task { try? await Task.sleep(for: .milliseconds(400)); if !Task.isCancelled { try? await loadRegistries(); await loadWords() } }
     }
 
     private func receive(_ e: JSON) {

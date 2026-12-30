@@ -293,7 +293,7 @@ private struct FlowView: View {
         }
     }
     private func show(_ n: FlowStep) {
-        if case .done = n.kind { finished = true } else if case .aborted = n.kind { finished = true }
+        if case .done = n.kind { finished = true; if handler == "dreame_vacuum" { home.prefs.tidyMap = true } } else if case .aborted = n.kind { finished = true }
         // Après une erreur de saisie, on garde ce qui a été tapé.
         if n.step != step?.step || n.id != step?.id { values = n.start }
         step = n

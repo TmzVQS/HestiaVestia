@@ -10,7 +10,7 @@ struct OptionChips: View {
         if entity.isKnown {
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-                Chips(items: entity["options"].strings, selected: entity.state, tint: tint, label: Labels.word) { o in
+                Chips(items: entity["options"].strings, selected: entity.state, tint: tint, label: { Labels.option(entity, $0) }) { o in
                     home.call(entity, "select_option", ["option": .string(o)], expect: o)
                 }
             }

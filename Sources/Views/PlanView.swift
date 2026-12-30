@@ -13,6 +13,7 @@ struct PlanView: View {
                     PlanCanvas(vacuum: v, selection: $selection, showDevices: true, arranging: arranging).frame(maxHeight: 620)
                     if arranging { Text("Fais glisser chaque appareil à sa place. Ceux qui ne sont pas encore placés attendent en haut du plan.").font(.footnote).foregroundStyle(.secondary) }
                     if let map = VacuumMap(m), !arranging { rooms(map, v) }
+                    if home.isAdmin, home.prefs.tidyMap != true, m.registry.platform == "dreame_vacuum", !arranging { tidy }
                 } else { noMap }
                 PresenceByRoom()
             }
@@ -25,6 +26,16 @@ struct PlanView: View {
                 ToolbarItem(placement: .primaryAction) { Button(arranging ? "Terminé" : "Placer") { withAnimation(.snappy) { arranging.toggle(); selection = [] } } }
             }
         }
+    }
+
+    private var tidy: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "wand.and.sparkles").foregroundStyle(.tint)
+            Text("Les noms sont écrits en double ? Logis peut épurer la carte.").font(.subheadline)
+            Spacer(minLength: 8)
+            Button("Épurer") { home.perform { [home] in try await home.tidyRobotMap(); home.say("La carte se redessine.") } }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+        }
+        .card(18, padding: 12)
     }
 
     @ViewBuilder private func rooms(_ map: VacuumMap, _ v: Device) -> some View {

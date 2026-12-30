@@ -345,8 +345,12 @@ private struct VacuumControls: View {
             }
             let speeds = e["fan_speed_list"].strings
             if speeds.isEmpty, let m = device.xiaomi("cleaning_mode") { OptionChips(title: "Aspiration", entity: m, tint: .robot) }
+            let own = device.dreame("customized_cleaning")?.isOn == true
+            if own { Text("L'aspiration et l'eau se règlent pièce par pièce, plus bas.").font(.subheadline).foregroundStyle(.secondary) }
+            if !own, let m = device.dreame("water_volume") { OptionChips(title: "Eau de la serpillière", entity: m, tint: .breeze) }
+            if !own, let m = device.dreame("cleaning_mode") { OptionChips(title: "Mode", entity: m, tint: .robot) }
             if let m = device.xiaomi("mop_mode") { OptionChips(title: "Eau de la serpillière", entity: m, tint: .breeze) }
-            if !speeds.isEmpty {
+            if !speeds.isEmpty, !own {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Aspiration").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                     Chips(items: speeds, selected: e["fan_speed"].string, tint: .robot, label: Labels.preset) { s in
@@ -357,6 +361,7 @@ private struct VacuumControls: View {
         }
         .card()
         CareCard(device: device)
+        RobotRooms(device: device)
     }
     private func action(_ t: String, _ s: String, prominent: Bool = false, _ go: @escaping () -> Void) -> some View { ActionButton(t, s, prominent: prominent, tint: .robot, go: go) }
 }
@@ -467,12 +472,13 @@ private struct EntityList: View {
     let device: Device
     @State private var advanced = false
     private static let quick: Set<String> = ["cleaning_mode", "mop_mode"]
+    private static let robot: Set<String> = ["cleaning_mode", "water_volume", "suction_level", "customized_cleaning", "cleaning_sequence"]
     var body: some View {
         let shown = Set(device.consumables.map(\.id) + [device.primary.id])
         let rest = device.entities.filter { !shown.contains($0.id) && $0.domain != "camera" }.map { ($0, device.place($0)) }
         // Une mesure ou un réglage que l'appareil ne remplit pas n'apprend rien.
         let measures = rest.filter { $0.1 == .measure && $0.0.isKnown }.map(\.0)
-        let settings = rest.filter { $0.1 == .setting && ($0.0.isKnown || $0.0.domain == "button") && !Self.quick.contains(Catalog.key($0.0.id) ?? "") }.map(\.0)
+        let settings = rest.filter { $0.1 == .setting && ($0.0.isKnown || $0.0.domain == "button") && !Self.quick.contains(Catalog.key($0.0.id) ?? "") && !($0.0.registry.platform == "dreame_vacuum" && Self.robot.contains($0.0.registry.translationKey ?? "")) }.map(\.0)
         let more = rest.filter { $0.1 == .advanced && $0.0.isKnown }.map(\.0)
         if !measures.isEmpty { group("Mesures", measures) }
         if !settings.isEmpty { group("Réglages de l'appareil", settings) }
@@ -501,6 +507,40 @@ private struct EntityList: View {
     }
 }
 
+private extension View {
+    /// Le nom à gauche, la commande à droite, comme dans Réglages. Le nom reste lu par VoiceOver avec la commande.
+    func trailing(_ title: some View) -> some View { HStack { title.accessibilityHidden(true); Spacer(minLength: 12); self } }
+}
+
+/// Chaque pièce du robot garde ses propres réglages quand « Nettoyage personnalisé » est actif.
+private struct RobotRooms: View {
+    @Environment(Home.self) private var home
+    let device: Device
+    private static let order = ["cleaning_mode", "suction_level", "water_volume", "cleaning_times", "order", "floor_material", "name"]
+    private static let names = ["cleaning_mode": "Mode", "suction_level": "Aspiration", "water_volume": "Eau", "cleaning_times": "Passages", "order": "Ordre", "floor_material": "Sol", "name": "Type de pièce"]
+    var body: some View {
+        let rooms = Dictionary(grouping: device.entities.filter { $0.isKnown && $0.registry.platform == "dreame_vacuum" }) { Catalog.robotRoom($0.id) ?? 0 }.filter { $0.key > 0 }
+        if let c = device.dreame("customized_cleaning"), !rooms.isEmpty {
+            let names = Dictionary((device.map.flatMap { VacuumMap($0) }?.rooms ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { $1 })
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Pièce par pièce").font(.headline).padding(.bottom, 6)
+                EntityRow(entity: c, label: "Des réglages propres à chaque pièce")
+                if c.isOn {
+                    if let s = device.dreame("cleaning_sequence"), s.isKnown { Divider(); EntityRow(entity: s, label: "Suivre l'ordre des pièces") }
+                    ForEach(rooms.keys.sorted(), id: \.self) { id in
+                        Divider()
+                        DisclosureGroup {
+                            ForEach((rooms[id] ?? []).sorted { rank($0) < rank($1) }, id: \.id) { e in EntityRow(entity: e, label: Self.names[e.registry.translationKey ?? ""] ?? device.label(e)) }
+                        } label: { Text(names[id] ?? "Pièce \(id)").font(.subheadline.weight(.medium)).frame(minHeight: 46) }
+                    }
+                }
+            }
+            .card()
+        }
+    }
+    private func rank(_ e: Entity) -> Int { Self.order.firstIndex(of: e.registry.translationKey ?? "") ?? 99 }
+}
+
 struct EntityRow: View {
     @Environment(Home.self) private var home
     let entity: Entity
@@ -514,19 +554,19 @@ struct EntityRow: View {
                     NavigationLink(value: Route.sensor(e.id)) { HStack { title; Spacer(); value; Image(systemName: "chart.xyaxis.line").font(.footnote).foregroundStyle(.tertiary) }.contentShape(.rect) }.buttonStyle(.plain)
                 } else { HStack { title; Spacer(); value } }
             case "switch", "light", "fan", "input_boolean", "siren", "humidifier":
-                Toggle(isOn: Binding(get: { e.isOn }, set: { home.set(e, on: $0) })) { title }
+                Toggle(isOn: Binding(get: { e.isOn }, set: { home.set(e, on: $0) })) { title }.labelsHidden().trailing(title)
             case "select" where Set(e["options"].strings.map { $0.lowercased() }) == ["open", "close"]:
                 // Xiaomi écrit « Open » et « Close » pour un simple interrupteur.
                 Toggle(isOn: Binding(get: { e.state.lowercased() == "open" }, set: { v in
                     if let o = e["options"].strings.first(where: { $0.lowercased() == (v ? "open" : "close") }) { home.call(e, "select_option", ["option": .string(o)], expect: o) }
-                })) { title }
+                })) { title }.labelsHidden().trailing(title)
             case "text" where TimeRow.minutes(e.state) != nil, "time": TimeRow(entity: e, label: label)
             case "select", "input_select":
                 Picker(selection: Binding(get: { e.state }, set: { home.call(e, "select_option", ["option": .string($0)], expect: $0) })) {
-                    if !e["options"].strings.contains(e.state) { Text(Labels.word(e.state)).tag(e.state) }
-                    ForEach(e["options"].strings, id: \.self) { Text(Labels.word($0)).tag($0) }
+                    if !e["options"].strings.contains(e.state) { Text(Labels.option(e, e.state)).tag(e.state) }
+                    ForEach(e["options"].strings, id: \.self) { Text(Labels.option(e, $0)).tag($0) }
                 } label: { title }
-                .pickerStyle(.menu)
+                .pickerStyle(.menu).labelsHidden().trailing(title)
             case "number", "input_number": NumberRow(entity: e, label: label)
             case "button":
                 HStack { title; Spacer(); Button("Lancer") { home.call(e, "press"); home.say("Commande envoyée.") }.buttonStyle(.bordered).buttonBorderShape(.capsule) }

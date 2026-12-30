@@ -14,6 +14,8 @@ struct Prefs: Codable, Equatable, Sendable {
     var remoteURL: URL?
     /// Vrai tant que la place de la maison n'est que devinée d'après Internet.
     var roughPlace: Bool?
+    /// Carte du robot débarrassée de ce que Logis dessine déjà.
+    var tidyMap: Bool?
 
     init() {}
     init(from d: Decoder) throws {
@@ -25,6 +27,7 @@ struct Prefs: Codable, Equatable, Sendable {
         profiles = try? c.decode([String: PowerProfile].self, forKey: .profiles)
         remoteURL = try? c.decode(URL.self, forKey: .remoteURL)
         roughPlace = try? c.decode(Bool.self, forKey: .roughPlace)
+        tidyMap = try? c.decode(Bool.self, forKey: .tidyMap)
     }
     init(json: JSON) {
         self = (try? json.data()).flatMap { try? JSONDecoder().decode(Prefs.self, from: $0) } ?? Prefs()

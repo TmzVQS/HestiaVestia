@@ -171,6 +171,9 @@ final class ServerTests: XCTestCase {
         if let t = cover { h.set(t, on: true); try await until { t.state == "opening" || t.state == "open" } }
         if let m = e("lawn_mower") { h.set(m, on: true); try await until { m.isOn } }
         if let c = e("camera") { let d = try await h.backend.data("api/camera_proxy/\(c.id)"); XCTAssertGreaterThan(d.count, 500) }
+        // Les mots viennent de Home Assistant : aucune marque à traduire à la main.
+        try await until { !Labels.server.isEmpty }
+        let s = try XCTUnwrap(e("select", { $0.registry.translationKey != nil })); let word = Labels.option(s, s["options"].strings.first ?? ""); print("étape : mot", s.id, word); XCTAssertNotEqual(word, Labels.word(s["options"].strings.first ?? ""))
         for d in h.devices { for x in d.entities { XCTAssertFalse(d.label(x).isEmpty); _ = Labels.state(x) } }
     }
 

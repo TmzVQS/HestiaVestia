@@ -16,6 +16,19 @@ enum Labels {
     private static let binary: [String: (String, String)] = ["occupancy": ("Quelqu'un", "Personne"), "presence": ("Quelqu'un", "Personne"), "motion": ("Mouvement", "Calme"), "door": ("Ouverte", "Fermée"), "window": ("Ouverte", "Fermée"),
                                  "problem": ("Problème", "Normal"), "moisture": ("Humide", "Sec"), "smoke": ("Fumée", "Normal"), "connectivity": ("Connecté", "Déconnecté"), "battery": ("Faible", "Normale"), "plug": ("Branché", "Débranché"), "opening": ("Ouvert", "Fermé")]
 
+    /// Traductions des états fournies par Home Assistant, pour toutes les marques installées.
+    @MainActor static var server: [String: String] { get { Words.shared.list } set { Words.shared.list = newValue } }
+    /// Observé : les fiches ouvertes se mettent à jour quand les mots arrivent.
+    @MainActor @Observable final class Words { static let shared = Words(); var list: [String: String] = [:] }
+    @MainActor private static func translated(_ e: Entity, _ s: String) -> String? {
+        guard !server.isEmpty else { return nil }
+        let d = e.domain, r = e.registry
+        if let k = r.translationKey, let t = server["component.\(r.platform).entity.\(d).\(k).state.\(s)"] { return t }
+        return nil
+    }
+    /// Un choix possible d'un réglage.
+    @MainActor static func option(_ e: Entity, _ s: String) -> String { translated(e, s) ?? word(s) }
+
     @MainActor static func state(_ e: Entity) -> String {
         if !e.isAvailable { return "Injoignable" }
         if e.domain == "binary_sensor", let b = binary[e.deviceClass], e.isKnown { return e.state == "on" ? b.0 : b.1 }
@@ -27,7 +40,8 @@ enum Labels {
             if x?.unit == "min", n >= 120 { return value((n / 60).rounded(), "h") }
             return value(n, e.unit.isEmpty ? x?.unit ?? "" : e.unit)
         }
-        return word(e.state)
+        // Pour les commandes, Logis a ses propres mots, plus courts.
+        return ["sensor", "select", "binary_sensor"].contains(e.domain) ? option(e, e.state) : word(e.state)
     }
     static func word(_ s: String) -> String { words[s] ?? words[s.lowercased()] ?? s.replacingOccurrences(of: "_", with: " ").prefix(1).uppercased() + s.replacingOccurrences(of: "_", with: " ").dropFirst() }
 

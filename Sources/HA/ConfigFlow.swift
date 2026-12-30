@@ -114,6 +114,13 @@ struct FlowStep: Sendable {
         return (t.trimmingCharacters(in: .whitespacesAndNewlines), image)
     }
 
+    /// Logis écrit lui-même les noms et place le robot et sa base : sur l'image, ils feraient double emploi.
+    static func tidyMap(_ hidden: JSON) -> JSON {
+        let mine = ["icon", "name", "name_background", "order", "suction_level", "water_volume", "cleaning_times", "cleaning_mode", "mopping_mode", "charger", "robot"]
+        let old = hidden.strings
+        return .array((old + mine.filter { !old.contains($0) }).map { .string($0) })
+    }
+
     /// Un choix multiple peut rester vide ; le reste des champs obligatoires doit être rempli.
     func complete(_ values: [String: JSON]) -> Bool {
         fields.allSatisfy { f in
@@ -136,6 +143,7 @@ struct FlowStep: Sendable {
     /// Ce qui est déjà rempli à l'ouverture de l'étape.
     var start: [String: JSON] {
         var v = Dictionary(fields.filter { !$0.initial.isNull && $0.initial.text != "" || !$0.initial.array.isEmpty }.map { ($0.name, $0.initial) }, uniquingKeysWith: { $1 })
+        if handler == "dreame_vacuum", let h = v["hidden_map_objects"] ?? (fields.contains { $0.name == "hidden_map_objects" } ? .array([]) : nil) { v["hidden_map_objects"] = Self.tidyMap(h) }
         // Dreame Vacuum propose d'abord son propre compte ; le S10+ vit dans celui de Xiaomi.
         if handler == "dreame_vacuum", step == "user" {
             for f in fields { if case .choice(let o, multiple: false) = f.kind, let mi = o.first(where: { $0.value == "mi" }) { v[f.name] = .string(mi.value) } }
@@ -165,6 +173,17 @@ extension Home {
     func translations(_ handler: String) async -> [String: String] {
         let r = try? await backend.send("frontend/get_translations", ["language": "fr", "category": "config", "integration": [.string(handler)], "config_flow": true])
         return (r?["resources"].object ?? [:]).compactMapValues(\.string)
+    }
+    /// Change les options d'affichage de la carte, sans toucher aux autres.
+    func tidyRobotMap() async throws {
+        guard let id = try await backend.send("config_entries/get", ["domain": "dreame_vacuum"]).array.first?["entry_id"].string else { throw HAError.server("L'extension du robot est introuvable.") }
+        var j = try await backend.rest("POST", "api/config/config_entries/options/flow", ["handler": .string(id)])
+        guard j["type"].string == "form", let flow = j["flow_id"].string else { throw HAError.server("L'extension du robot n'a pas ouvert ses options.") }
+        // Les étapes d'options n'ont pas de nom d'extension : on le remet pour retrouver les bons réglages.
+        if case .object(var o) = j { o["handler"] = "dreame_vacuum"; j = .object(o) }
+        let r = try await backend.rest("POST", "api/config/config_entries/options/flow/\(flow)", .object(FlowStep(j).start))
+        guard r["type"].string == "create_entry" else { throw HAError.server("L'extension du robot a refusé ce réglage.") }
+        prefs.tidyMap = true
     }
     func startFlow(_ handler: String) async throws -> FlowStep {
         FlowStep(try await backend.rest("POST", "api/config/config_entries/flow", ["handler": .string(handler), "show_advanced_options": false]))

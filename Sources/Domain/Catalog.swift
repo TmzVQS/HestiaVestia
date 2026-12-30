@@ -56,10 +56,19 @@ enum Catalog {
         if let x = entry(e) { return x.place }
         // L'étoile marque ce que le fabricant n'a pas documenté.
         if label.hasPrefix("*") { return .advanced }
+        if e.registry.platform == "dreame_vacuum" {
+            // Les réglages d'une pièce ont leur propre section.
+            if robotRoom(e.id) != nil { return .hidden }
+            // Le robot répète son état sous plusieurs formes.
+            if ["state", "status", "task_status", "relocation_status", "charging_status", "charging_state", "mapping_time", "battery_level"].contains(e.registry.translationKey ?? "") { return .advanced }
+        }
         if e.domain == "button", e.id.contains("reset") { return .reset }
         if e.registry.category == "diagnostic" { return .advanced }
         return ["sensor", "binary_sensor", "event"].contains(e.domain) ? .measure : .setting
     }
+
+    /// « select.robot_room_3_suction_level » → pièce 3.
+    static func robotRoom(_ id: String) -> Int? { id.firstMatch(of: /^select\..*_room_(\d+)_[a-z_]+$/).flatMap { Int($0.1) } }
 
     /// Nom à afficher. Pour les brosses, le nom de la pièce est déjà dans celui de l'entité (« Brosse latérale Brush Life Level »).
     @MainActor static func name(_ e: Entity, label: String) -> String {
@@ -116,6 +125,8 @@ struct Care: Identifiable {
 
 extension Device {
     var care: [Care] { consumables.filter { $0.number != nil }.map { Care(device: self, sensor: $0, reset: Care.reset(for: $0, among: entities)) }.sorted { ($0.percent, $0.id) < ($1.percent, $1.id) } }
+    /// Une commande de l'extension Dreame Vacuum, hors réglages d'une pièce.
+    func dreame(_ key: String) -> Entity? { entities.first { $0.registry.platform == "dreame_vacuum" && $0.registry.translationKey == key && Catalog.robotRoom($0.id) == nil } }
     /// Une commande de l'extension Xiaomi, retrouvée par son nom technique.
     func xiaomi(_ key: String) -> Entity? { entities.first { $0.registry.platform == "xiaomi_home" && Catalog.key($0.id) == key } }
 }
