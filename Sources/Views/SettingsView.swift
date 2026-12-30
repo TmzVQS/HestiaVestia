@@ -37,6 +37,7 @@ struct SettingsView: View {
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
                 } header: { Text("Adresses") } footer: { Text("Si ta box change l'adresse du serveur, Logis le retrouve sur le Wi-Fi.") }
             }
+            if !home.isDemo { AccountSection() }
             #if os(macOS)
             MacServerSection()
             #endif

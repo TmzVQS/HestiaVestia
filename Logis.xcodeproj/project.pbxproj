@@ -46,6 +46,7 @@
 		B61EE046C0BE0D7BD48563B1 /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1BDD6C2A3DF1E6B16CA2695 /* Tools.swift */; };
 		BAD0E875EE200CC91F159B6E /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CCD777B4733C9423E0DDF28 /* HomeView.swift */; };
 		BFD681572989DEE69F888A97 /* MacServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9AC16CF7733FD858A921DC /* MacServerView.swift */; };
+		C771196FAE7003CBA8491C50 /* AccountSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42BBB558917F65B3D9E991E /* AccountSection.swift */; };
 		CB883E4CBC028EAACD1978B1 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F77311800CD2326A672ED8F /* Theme.swift */; };
 		CB9DB87BE0239EC652CAB47C /* VacuumMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B6853F37B85D5EF8BBA5E8 /* VacuumMap.swift */; };
 		CDDEFA35B92D5AEDA337560A /* ServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D9CF47C9CED66D3B68C0D6 /* ServerTests.swift */; };
@@ -105,6 +106,7 @@
 		BF75C4476A8D64818EA9147D /* History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
 		C19314DE5730CF7C8224D598 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
 		C2DEB0AE3412932D41E56245 /* ConfigFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigFlow.swift; sourceTree = "<group>"; };
+		C42BBB558917F65B3D9E991E /* AccountSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSection.swift; sourceTree = "<group>"; };
 		C9D9CF47C9CED66D3B68C0D6 /* ServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerTests.swift; sourceTree = "<group>"; };
 		D58DD04A215908CCE30B6EF0 /* EnergyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyView.swift; sourceTree = "<group>"; };
 		D7A803A602FBE7DDFD54CFD1 /* Logis-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Logis-macOS.entitlements"; sourceTree = "<group>"; };
@@ -142,6 +144,7 @@
 		3E913D457C2429A3E5D5D44D /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				C42BBB558917F65B3D9E991E /* AccountSection.swift */,
 				70727CBC6D8B85EDB66A9BF4 /* AddDeviceView.swift */,
 				04A8FA3026A3E09624CA4585 /* AirView.swift */,
 				B4BB8B894543A889A8231562 /* DeviceTile.swift */,
@@ -350,6 +353,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C771196FAE7003CBA8491C50 /* AccountSection.swift in Sources */,
 				1E0B11DCED87395157AC9E78 /* AddDeviceView.swift in Sources */,
 				E98B6EFB551E1035AAEB479C /* AirView.swift in Sources */,
 				52722F677A85C2C472D6BB7F /* AppVersion.swift in Sources */,
@@ -488,7 +492,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -510,7 +514,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.1.8;
+				MARKETING_VERSION = 1.1.9;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -557,7 +561,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -573,7 +577,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.1.8;
+				MARKETING_VERSION = 1.1.9;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
