@@ -16,7 +16,8 @@ final class Discovery {
             let list = results.compactMap { r -> Found? in
                 guard case .bonjour(let txt) = r.metadata else { return nil }
                 let raw = [txt["internal_url"], txt["base_url"]].compactMap { $0 }.first { !$0.isEmpty }
-                guard let raw, let url = HAAddress.parse(raw) else { return nil }
+                // Tel quel : sans port, c'est le 80, et non le 8123.
+                guard let raw, let url = URL(string: raw).flatMap(HAAddress.origin) else { return nil }
                 return Found(name: txt["location_name"] ?? "Home Assistant", url: url, server: txt["uuid"])
             }
             Task { @MainActor in self?.verify(Array(Set(list))) }
@@ -32,7 +33,7 @@ final class Discovery {
             while !Task.isCancelled {
                 var alive: [Found] = []
                 await withTaskGroup(of: Found?.self) { g in
-                    for f in list { g.addTask { (try? await HALogin(base: f.url).probe()) == nil ? nil : f } }
+                    for f in list { g.addTask { (try? await HALogin.find(f.url.absoluteString)).map { Found(name: f.name, url: $0.url, server: f.server) } } }
                     for await f in g {
                         guard let f, !Task.isCancelled else { continue }
                         alive.append(f)

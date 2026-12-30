@@ -10,6 +10,7 @@ final class UnitTests: XCTestCase {
         for bad in ["", "  ", "a b", "ftp://x", "http://"] { XCTAssertNil(HAAddress.parse(bad), bad) }
         // Home Assistant OS répond sur le port 80, les autres sur le 8123 : sans port, on essaie les deux.
         XCTAssertEqual(HAAddress.candidates("192.168.1.20").map(\.absoluteString), ["http://192.168.1.20:8123", "http://192.168.1.20"])
+        XCTAssertEqual(HAAddress.candidates("http://192.168.1.20:8123").map(\.absoluteString), ["http://192.168.1.20:8123", "http://192.168.1.20"])
         XCTAssertEqual(HAAddress.candidates("maison.local:9000").map(\.absoluteString), ["http://maison.local:9000"])
         XCTAssertEqual(HAAddress.candidates("https://ha.exemple.fr").map(\.absoluteString), ["https://ha.exemple.fr", "https://ha.exemple.fr:8123"])
         XCTAssertEqual(HAAddress.origin(URL(string: "http://192.168.1.20:80/auth/providers")!)?.absoluteString, "http://192.168.1.20")

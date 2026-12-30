@@ -46,6 +46,12 @@ final class NewServerTests: XCTestCase {
         try await until(60) { h.status.isOnline && h.loaded }
     }
 
+    /// L'iPhone et un Mac dont le serveur a changé d'adresse passent par là.
+    @MainActor func test2IsFoundOnTheWiFi() async throws {
+        let u = try await HALogin.find(address).url, found = await Discovery.scan(8)
+        XCTAssertTrue(found.contains { $0.url == u && $0.server != nil }, "annoncés : \(found.map(\.url))")
+    }
+
     @MainActor func test3InstallsExtensions() async throws {
         let (h, _) = try await signIn()
         for x in Home.Extension.allCases {

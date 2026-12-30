@@ -142,7 +142,7 @@ actor HAClient: HABackend {
     /// Après un échec, regarde si l'adresse redirige ailleurs. Le prochain essai utilisera la nouvelle.
     private func learn(_ url: URL) async {
         for u in credentials.urls where real(u) == url {
-            if case .ready(let to)? = try? await HALogin(base: u).probe(), to != url { moved[u] = to }
+            if case .ready(let to)? = try? await HALogin.find(u.absoluteString), to != url { moved[u] = to }
         }
     }
 

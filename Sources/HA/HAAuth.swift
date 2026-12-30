@@ -54,7 +54,12 @@ enum HAAddress {
     static func candidates(_ raw: String) -> [URL] {
         guard let u = parse(raw), var c = URLComponents(url: u, resolvingAgainstBaseURL: false) else { return [] }
         let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard URLComponents(string: t.contains("://") ? t : "http://" + t)?.port == nil else { return [u] }
+        guard URLComponents(string: t.contains("://") ? t : "http://" + t)?.port == nil else {
+            // Home Assistant OS ferme le 8123 une fois le compte créé : une ancienne adresse mène alors au port 80.
+            guard c.scheme == "http", c.port == 8123 else { return [u] }
+            c.port = nil
+            return [u, c.url].compactMap { $0 }
+        }
         c.port = c.scheme == "http" ? nil : 8123
         return [u, c.url].compactMap { $0 }
     }
