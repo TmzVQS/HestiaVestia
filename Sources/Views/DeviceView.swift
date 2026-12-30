@@ -325,15 +325,17 @@ private struct VacuumControls: View {
             }
             if device.map != nil { PlanCanvas(vacuum: device, selection: $rooms, showDevices: false).frame(maxHeight: 420) }
             HStack(spacing: 10) {
-                if e.state == "cleaning" {
-                    action("Pause", "pause.fill", prominent: true) { home.call(e, "pause", expect: "paused") }
+                // En route, jamais de bouton qui relance le nettoyage : on le toucherait en voulant arrêter le robot.
+                if e.isOn {
+                    if e.robotCan(.pause) { action("Pause", "pause.fill", prominent: true) { home.call(e, "pause", expect: "paused") } }
+                    else if e.robotCan(.stop) { action("Arrêter", "stop.fill", prominent: true) { home.call(e, "stop", expect: "idle") } }
                 } else {
                     action(rooms.isEmpty ? (e.state == "paused" ? "Reprendre" : "Tout nettoyer") : "Nettoyer \(rooms.count) pièce\(rooms.count > 1 ? "s" : "")", "play.fill", prominent: true) {
                         if rooms.isEmpty { home.set(e, on: true) } else { home.cleanRooms(device, rooms.sorted()); rooms = [] }
                     }
                 }
-                action("Base", "house.fill") { home.set(e, on: false) }.disabled(e.state == "docked")
-                action("Le trouver", "speaker.wave.2.fill") { home.call(e, "locate"); home.say("Le robot va sonner.") }
+                action(e.state == "returning" ? "Il rentre" : "Base", "house.fill", prominent: e.state == "cleaning" && !e.robotCan(.pause) && !e.robotCan(.stop)) { home.set(e, on: false) }.disabled(["docked", "returning"].contains(e.state))
+                if e.robotCan(.locate) { action("Le trouver", "speaker.wave.2.fill") { home.call(e, "locate"); home.say("Le robot va sonner.") } }
             }
             let speeds = e["fan_speed_list"].strings
             if !speeds.isEmpty {

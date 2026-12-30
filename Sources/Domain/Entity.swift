@@ -89,6 +89,9 @@ final class Entity: Identifiable {
 
     static let toggles: Set<String> = ["light", "switch", "fan", "input_boolean", "humidifier", "cover", "climate", "media_player", "siren", "vacuum", "lock"]
     var canToggle: Bool { Self.toggles.contains(domain) }
+    /// Ce que l'intégration du robot accepte (`VacuumEntityFeature`). Toutes ne connaissent pas la pause.
+    enum RobotAction: Int { case pause = 4, stop = 8, locate = 512 }
+    func robotCan(_ a: RobotAction) -> Bool { self["supported_features"].int.map { $0 & a.rawValue != 0 } ?? true }
 }
 
 struct RegistryEntry: Equatable, Sendable {
