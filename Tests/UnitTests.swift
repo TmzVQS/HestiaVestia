@@ -447,3 +447,18 @@ final class DeviceAuditTests: XCTestCase {
         XCTAssertEqual(full, 9.3, accuracy: 0.05); XCTAssertLessThan(dim, 3)
     }
 }
+
+#if os(macOS)
+final class OldNameTests: XCTestCase {
+    func testOnlyTheOldFileIsRenamed() throws {
+        let fm = FileManager.default, dir = fm.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? fm.removeItem(at: dir) }
+        let old = dir.appending(path: "Logis.app", directoryHint: .isDirectory), new = dir.appending(path: "HestiaVestia.app", directoryHint: .isDirectory)
+        try fm.createDirectory(at: old, withIntermediateDirectories: true)
+        XCTAssertEqual(OldName.destination(for: old)?.path, new.path)
+        XCTAssertNil(OldName.destination(for: new))
+        try fm.createDirectory(at: new, withIntermediateDirectories: true)
+        XCTAssertNil(OldName.destination(for: old), "ne jamais écraser une app déjà là")
+    }
+}
+#endif

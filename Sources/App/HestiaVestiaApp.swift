@@ -351,6 +351,7 @@ private struct LoadingView: View {
 @MainActor final class MacDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         if NSClassFromString("XCTestCase") != nil { return }
+        if OldName.rename() { return }
         // Lancée avec la session : elle s'occupe du serveur sans ouvrir de fenêtre.
         let e = NSAppleEventManager.shared().currentAppleEvent
         if e?.eventID == kAEOpenApplication, e?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem { NSApp.hide(nil) }
