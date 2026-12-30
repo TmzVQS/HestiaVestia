@@ -93,12 +93,13 @@ struct PlaceView: View {
     @Environment(Home.self) private var home
     @Environment(\.dismiss) private var dismiss
     @State private var address = ""
-    @State private var camera = MapCameraPosition.automatic
-    @State private var center: CLLocationCoordinate2D?
+    /// Une maison neuve n'a pas encore de position : on part de la France entière.
+    @State private var camera = MapCameraPosition.region(.init(center: .init(latitude: 46.6, longitude: 2.4), latitudinalMeters: 1_100_000, longitudinalMeters: 1_100_000))
+    @State private var spot = Spot()
     @State private var chosen = false
     @State private var busy = false
     @State private var error: String?
-    private let radius = 100.0
+    private let radius = 100.0, mapHeight = 280.0
 
     var body: some View {
         Form {
@@ -109,11 +110,17 @@ struct PlaceView: View {
                 if let error { Text(error).font(.footnote).foregroundStyle(.red) }
             } footer: { Text("L'adresse est cherchée dans Plans d'Apple. Ta maison n'est enregistrée que sur ton serveur.") }
             Section {
-                Map(position: $camera) { if let center { MapCircle(center: center, radius: radius).foregroundStyle(.tint.opacity(0.18)).stroke(.tint, lineWidth: 2) } }
-                    .onMapCameraChange(frequency: .continuous) { c in center = c.region.center }
+                // Rien de ce que la carte annonce ne la redessine : sinon elle se relance elle-même sans fin.
+                Map(position: $camera)
+                    .onMapCameraChange(frequency: .continuous) { c in
+                        spot.center = c.region.center
+                        let p = mapHeight / max(1, c.region.span.latitudeDelta * 111_320)
+                        if abs(p - spot.scale) > spot.scale * 0.01 { spot.scale = p }
+                    }
+                    .overlay { HomeCircle(spot: spot, radius: radius) }
                     .overlay { Image(systemName: "house.circle.fill").font(.title).foregroundStyle(.white, .tint).allowsHitTesting(false).accessibilityHidden(true) }
-                    .frame(height: 280).clipShape(.rect(cornerRadius: 14)).listRowInsets(EdgeInsets())
-                Button("C'est ici") { save() }.disabled(center == nil || busy || !chosen)
+                    .frame(height: mapHeight).clipShape(.rect(cornerRadius: 14)).listRowInsets(EdgeInsets())
+                Button("C'est ici") { save() }.disabled(busy || !chosen)
             } footer: { Text("Déplace la carte pour mettre la maison au centre. Le cercle fait 100 m : en sortir compte comme un départ.") }
         }
         .formStyle(.grouped).navigationTitle("Ta maison").inlineTitle().disabled(busy)
@@ -123,7 +130,7 @@ struct PlaceView: View {
         }
     }
 
-    private func show(_ c: CLLocationCoordinate2D, _ meters: Double = 600) { center = c; chosen = true; camera = .region(.init(center: c, latitudinalMeters: meters, longitudinalMeters: meters)) }
+    private func show(_ c: CLLocationCoordinate2D, _ meters: Double = 600) { spot.center = c; chosen = true; camera = .region(.init(center: c, latitudinalMeters: meters, longitudinalMeters: meters)) }
     private func run(_ w: @escaping () async throws -> Void) { error = nil; busy = true; Task { defer { busy = false }; do { try await w() } catch { self.error = error.localizedDescription } } }
     private func search() {
         run {
@@ -134,8 +141,24 @@ struct PlaceView: View {
     }
     private func locate() { run { show(try await Locator().once()) } }
     private func save() {
-        guard let c = center else { return }
+        guard let c = spot.center else { return }
         run { if home.needsBasics { try await home.applyBasics() }; try await home.place(latitude: c.latitude, longitude: c.longitude, radius: radius); home.say("Maison placée"); dismiss() }
+    }
+}
+
+/// Ce que montre la carte. Seul le cercle suit l'échelle ; le centre ne sert qu'à l'enregistrement.
+@MainActor @Observable private final class Spot {
+    @ObservationIgnored var center: CLLocationCoordinate2D?
+    /// Points à l'écran par mètre.
+    var scale = 0.0
+}
+
+private struct HomeCircle: View {
+    let spot: Spot
+    let radius: Double
+    var body: some View {
+        let d = min(radius * 2 * spot.scale, 2000)
+        Circle().fill(.tint.opacity(0.18)).stroke(.tint, lineWidth: 2).frame(width: d, height: d).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
@@ -145,6 +168,9 @@ struct PlaceView: View {
     private var done: CheckedContinuation<CLLocationCoordinate2D, Error>?
     func once() async throws -> CLLocationCoordinate2D {
         m.delegate = self; m.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        // Sans réponse de macOS ou de la personne, l'écran ne reste pas bloqué.
+        let limit = Task { try await Task.sleep(for: .seconds(45)); finish(.failure(HAError.server("Position introuvable. Cherche plutôt ton adresse."))) }
+        defer { limit.cancel() }
         return try await withCheckedThrowingContinuation { done = $0; if m.authorizationStatus == .notDetermined { m.requestWhenInUseAuthorization() } else { go() } }
     }
     private func go() {
