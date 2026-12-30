@@ -191,16 +191,24 @@ final class MacServer {
             _ = try? await Tool.run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", [place.appending(path: "UTM.app").path])
         } catch { failure = error }
         _ = try? await Tool.run("/usr/bin/hdiutil", ["detach", mount.path])
-        try? FileManager.default.removeItem(at: dmg)
+        // Gardé après un échec : pas besoin de retélécharger 300 Mo pour réessayer.
         if let failure { throw failure }
+        try? FileManager.default.removeItem(at: dmg)
     }
 
-    /// N'accepte que l'app signée par l'éditeur d'UTM et contrôlée par Apple.
+    /// N'accepte qu'une app intacte, signée par l'éditeur d'UTM avec son certificat Apple.
+    /// L'exigence « notarized » n'est pas posée : le ticket d'Apple n'est pas joint à l'app, donc la réponse dépend du Mac et du réseau.
+    /// Le fichier téléchargé a déjà été comparé à l'empreinte publiée par GitHub.
     nonisolated static func verify(_ app: URL) throws {
         var code: SecStaticCode?, rule: SecRequirement?
-        let text = "anchor apple generic and identifier \"\(bundle)\" and certificate leaf[subject.OU] = \"WDNLXAD4W8\" and notarized"
-        guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code, SecRequirementCreateWithString(text as CFString, [], &rule) == errSecSuccess,
-              SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode), rule) == errSecSuccess else { throw ToolError("La signature d'UTM n'est pas celle attendue. Rien n'a été installé.") }
+        let text = "anchor apple generic and identifier \"\(bundle)\" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"WDNLXAD4W8\""
+        var s = SecStaticCodeCreateWithPath(app as CFURL, [], &code)
+        if s == errSecSuccess { s = SecRequirementCreateWithString(text as CFString, [], &rule) }
+        if s == errSecSuccess, let code { s = SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode), rule) }
+        guard s == errSecSuccess else {
+            let why = SecCopyErrorMessageString(s, nil) as String? ?? ""
+            throw ToolError("La signature d'UTM n'est pas celle attendue. Rien n'a été installé. Tu peux installer UTM toi-même depuis mac.getutm.app, puis réessayer. (\(s) \(why))")
+        }
     }
 
     // MARK: Réseau

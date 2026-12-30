@@ -43,7 +43,13 @@ final class UnitTests: XCTestCase {
         let slow = try await Tool.run("/bin/sleep", ["20"], limit: 0.3); XCTAssertEqual(slow.code, -1)
         let echoed = try await Tool.script("on run {a, b}\nreturn b & a\nend run", ["x\" & (do shell script \"id\")", "y"]); XCTAssertEqual(echoed, "yx\" & (do shell script \"id\")")
         XCTAssertThrowsError(try MacServer.verify(URL(filePath: "/System/Applications/Calculator.app")))
-        if let p = ProcessInfo.processInfo.environment["LOGIS_UTM"] { XCTAssertNoThrow(try MacServer.verify(URL(filePath: p))) }
+        if let p = ProcessInfo.processInfo.environment["LOGIS_UTM"] { XCTAssertNoThrow(try MacServer.verify(URL(filePath: p)))
+            // Un seul fichier changé : refusée.
+            let copy = FileManager.default.temporaryDirectory.appending(path: "logis-utm-test/UTM.app"); defer { try? FileManager.default.removeItem(at: copy.deletingLastPathComponent()) }
+            try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+            _ = try await Tool.run("/usr/bin/ditto", [p, copy.path]); XCTAssertNoThrow(try MacServer.verify(copy))
+            try Data("x".utf8).write(to: copy.appending(path: "Contents/Resources/ajout.txt")); XCTAssertThrowsError(try MacServer.verify(copy)) { print("REFUS", $0.localizedDescription) }
+        }
     }
 
     /// Remplace une ancienne copie de l'app par la dernière version publiée, comme le fait le bouton « Mettre à jour ».
