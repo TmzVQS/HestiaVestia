@@ -4,7 +4,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from .robot import register
 
 DOMAIN = "logis_sim"
-PLATFORMS = ["light", "fan", "vacuum", "sensor", "binary_sensor", "camera", "switch", "select"]
+PLATFORMS = ["light", "fan", "vacuum", "sensor", "binary_sensor", "camera", "switch", "select", "number"]
 DEVICES = {
     "salon": ("Ampoule salon", "Yeelight", "yeelink.light.color3"),
     "chambre": ("Ampoule chambre", "Yeelight", "yeelink.light.color3"),

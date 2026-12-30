@@ -268,6 +268,26 @@ final class CatalogTests: XCTestCase {
         XCTAssertNotNil(d.xiaomi("cleaning_mode"))
     }
 
+    /// Purificateur 3H : « Manuel » suit la vitesse fine, « Mode » est le mode à trois vitesses où il part dès qu'on envoie un pourcentage.
+    @MainActor func testPurifierKeepsManualAndFineSpeed() async throws {
+        let h = Home(DemoBackend()); await h.start(); try await until { h.loaded && h.devices.contains { $0.kind == .purifier } }
+        func air() -> Device { h.devices.first { $0.kind == .purifier }! }
+        XCTAssertEqual(air().shownPresets, ["Auto", "Nuit", "Manuel"]); XCTAssertEqual(air().shownPreset, "Auto"); XCTAssertEqual(air().fineRange, 0...14)
+        XCTAssertEqual(air().place(air().fineSpeed!), .hidden)
+        for v in [1.0, 6, 11, 14] {
+            h.setFineSpeed(air(), v); try await Task.sleep(for: .milliseconds(400))
+            XCTAssertEqual(air().fineSpeed?.number, v); XCTAssertEqual(air().fineValue, v); XCTAssertEqual(air().primary["preset_mode"].string, "Manuel")
+        }
+        // Réglé ailleurs sur trois vitesses : montré comme « Manuel », à la vitesse équivalente.
+        h.call(air().primary, "set_percentage", ["percentage": 66]); try await until { air().primary["preset_mode"].string == "Mode" }
+        XCTAssertEqual(air().shownPreset, "Manuel"); XCTAssertEqual(air().fineValue, 9)
+        // Éteint, choisir un mode l'allume.
+        h.set(air().primary, on: false); try await Task.sleep(for: .milliseconds(400)); XCTAssertNil(air().shownPreset)
+        h.setPreset(air().primary, "Nuit"); try await Task.sleep(for: .milliseconds(400)); XCTAssertTrue(air().primary.isOn); XCTAssertEqual(air().shownPreset, "Nuit")
+        // Un ventilateur garde tous ses modes et ses pourcentages.
+        let fan = h.devices.first { $0.kind == .fan }!; XCTAssertNil(fan.fineSpeed); XCTAssertEqual(fan.shownPresets, fan.presets)
+    }
+
     @MainActor func testResetButtonsOfOtherBrands() {
         func e(_ id: String) -> Entity { Entity(id, compressed: ["s": "5", "a": [:]]) }
         let b = [e("button.robot_reset_main_brush"), e("button.robot_reset_side_brush"), e("button.robot_reset_filter")]

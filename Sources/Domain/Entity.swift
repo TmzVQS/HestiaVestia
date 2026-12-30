@@ -189,7 +189,7 @@ struct Device: Identifiable {
 
     /// Nom court et français d'une entité.
     func label(_ e: Entity) -> String { Catalog.name(e, label: rawLabel(e)) }
-    func place(_ e: Entity) -> Catalog.Place { Catalog.place(e, label: rawLabel(e)) }
+    func place(_ e: Entity) -> Catalog.Place { e.id == fineSpeed?.id ? .hidden : Catalog.place(e, label: rawLabel(e)) } // la vitesse fine est déjà en haut de la fiche
     /// Son nom dans Home Assistant, sans répéter celui de l'appareil.
     func rawLabel(_ e: Entity) -> String {
         let n = e.friendlyName

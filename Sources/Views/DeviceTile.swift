@@ -20,7 +20,7 @@ struct DeviceTile: View {
         switch device.kind {
         case .light: return on ? "\(max(1, Int((e.brightness * 100).rounded()))) %" : "Éteinte"
         case .purifier:
-            let mode = on ? e["preset_mode"].string.map(Labels.preset) ?? "\(e["percentage"].int ?? 0) %" : "Éteint"
+            let mode = on ? device.shownPreset.map(device.presetLabel) ?? "\(e["percentage"].int ?? 0) %" : "Éteint"
             return device.pm25?.number.map { "\(mode) · \(Labels.value($0, "µg/m³"))" } ?? mode
         case .fan: return on ? "\(e["percentage"].int ?? 100) %" : "Éteint"
         case .vacuum:

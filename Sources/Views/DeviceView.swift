@@ -194,13 +194,21 @@ private struct SpeedControl: View {
     private var e: Entity { device.primary }
     var body: some View {
         VStack(spacing: 14) {
-            let presets = e["preset_modes"].strings
-            if !presets.isEmpty {
-                Chips(items: presets, selected: e.isOn ? e["preset_mode"].string : nil, tint: device.kind.tint, label: Labels.preset) { p in
-                    home.call(e, "set_preset_mode", ["preset_mode": .string(p)], expect: "on", ["preset_mode": .string(p)])
-                }
+            if !device.shownPresets.isEmpty {
+                Chips(items: device.shownPresets, selected: device.shownPreset, tint: device.kind.tint, label: device.presetLabel) { home.setPreset(e, $0) }
             }
-            if e["percentage"].double != nil || e["percentage_step"].double != nil {
+            if device.fineSpeed != nil {
+                if device.shownPreset == device.manualPreset {
+                    let r = device.fineRange
+                    LevelSlider(label: "Vitesse", symbol: "wind", tint: device.kind.tint, value: $speed, range: r, step: 1,
+                                format: { $0 <= r.lowerBound ? "Minimum" : $0 >= r.upperBound ? "Maximum" : "\(Int($0)) sur \(Int(r.upperBound))" }) { v, final in
+                        touching = !final
+                        if final { home.setFineSpeed(device, v) }
+                    }
+                } else if e.isOn {
+                    Text("Il choisit sa vitesse tout seul. Pour la régler, touche « Manuel ».").font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else if e["percentage"].double != nil || e["percentage_step"].double != nil {
                 let step = max(0.01, (e["percentage_step"].double ?? 1) / 100)
                 LevelSlider(label: "Vitesse", symbol: "wind", tint: device.kind.tint, value: $speed, step: step) { v, final in
                     touching = !final
@@ -215,8 +223,9 @@ private struct SpeedControl: View {
         .onAppear { sync() }
         .onChange(of: e.attributes) { if !touching { sync() } }
         .onChange(of: e.state) { if !touching { sync() } }
+        .onChange(of: device.fineSpeed?.state) { if !touching { sync() } }
     }
-    private func sync() { speed = e.isOn ? (e["percentage"].double ?? 0) / 100 : 0 }
+    private func sync() { speed = device.fineSpeed != nil ? device.fineValue : e.isOn ? (e["percentage"].double ?? 0) / 100 : 0 }
 }
 
 private struct PurifierControls: View {

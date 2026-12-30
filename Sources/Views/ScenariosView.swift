@@ -490,9 +490,9 @@ private struct StepEditor: View {
                 }
             case .fan(let e, let speed, let preset):
                 let list = home.devices.filter { $0.kind == .purifier || $0.kind == .fan }
-                let presets = home.entity(e)?["preset_modes"].strings ?? []
+                let device = list.first { $0.primary.id == e }, presets = device?.shownPresets ?? []
                 Picker("Appareil", selection: Binding(get: { e }, set: { value = .fan(entity: $0, speed: speed ?? 50, preset: nil) })) { ForEach(list) { Text($0.name).tag($0.primary.id) } }
-                Picker("Mode", selection: Binding(get: { preset }, set: { value = .fan(entity: e, speed: $0 == nil ? speed ?? 50 : nil, preset: $0) })) { Text("Vitesse choisie").tag(String?.none); ForEach(presets, id: \.self) { Text(Labels.preset($0)).tag(Optional($0)) } }
+                Picker("Mode", selection: Binding(get: { preset }, set: { value = .fan(entity: e, speed: $0 == nil ? speed ?? 50 : nil, preset: $0) })) { Text("Vitesse choisie").tag(String?.none); ForEach(presets, id: \.self) { Text(device?.presetLabel($0) ?? Labels.preset($0)).tag(Optional($0)) } }
                 if preset == nil { VStack(alignment: .leading) { Text("Vitesse : \(speed ?? 50) %"); Slider(value: Binding(get: { Double(speed ?? 50) }, set: { value = .fan(entity: e, speed: Int($0), preset: nil) }), in: 1...100) { Text("Vitesse") }.labelsHidden() } }
             case .clean(let e, let rooms):
                 let map = home.vacuum?.map.flatMap { VacuumMap($0) }

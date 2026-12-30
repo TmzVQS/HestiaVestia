@@ -23,7 +23,7 @@ actor DemoBackend: HABackend {
     private let owner: [(String, String, String?)] = [
         ("light.salon", "d_lamp1", nil), ("light.chevet", "d_lamp2", nil), ("fan.purificateur", "d_air", nil),
         ("sensor.purificateur_pm2_5", "d_air", nil), ("sensor.purificateur_humidity", "d_air", nil), ("sensor.purificateur_temperature", "d_air", nil),
-        ("sensor.purificateur_filter_life", "d_air", "diagnostic"), ("switch.purificateur_child_lock", "d_air", "config"), ("select.purificateur_led", "d_air", "config"),
+        ("sensor.purificateur_filter_life", "d_air", "diagnostic"), ("switch.purificateur_child_lock", "d_air", "config"), ("select.purificateur_led", "d_air", "config"), ("number.purificateur_favorite_fan_level", "d_air", nil),
         ("fan.ventilateur", "d_fan", nil), ("vacuum.robot", "d_vac", nil), ("camera.robot_map", "d_vac", nil), ("sensor.robot_battery", "d_vac", nil),
         ("sensor.robot_main_brush_life", "d_vac", "diagnostic"), ("sensor.robot_side_brush_life", "d_vac", "diagnostic"), ("sensor.robot_mop_life", "d_vac", "diagnostic"),
         ("sensor.robot_total_area", "d_vac", "diagnostic"), ("binary_sensor.presence_salon", "d_occ", nil),
@@ -62,7 +62,8 @@ actor DemoBackend: HABackend {
         func s(_ id: String, _ st: String, _ a: [String: JSON], ago: Double = 3600) { made[id] = ["s": .string(st), "a": .object(a), "lc": JSON(now - ago), "lu": JSON(now - ago)] }
         s("light.salon", "on", ["friendly_name": "Lampe du salon", "brightness": 178, "color_mode": "color_temp", "color_temp_kelvin": 2900, "supported_color_modes": ["color_temp", "hs"], "min_color_temp_kelvin": 1700, "max_color_temp_kelvin": 6500], ago: 5400)
         s("light.chevet", "off", ["friendly_name": "Lampe de chevet", "supported_color_modes": ["color_temp", "hs"], "min_color_temp_kelvin": 1700, "max_color_temp_kelvin": 6500], ago: 40000)
-        s("fan.purificateur", "on", ["friendly_name": "Purificateur 3H", "percentage": 33, "percentage_step": 33.333, "preset_mode": "Auto", "preset_modes": ["Auto", "Silent", "Favorite", "Fan"]], ago: 20000)
+        s("fan.purificateur", "on", ["friendly_name": "Purificateur 3H", "percentage": 33, "percentage_step": 33.333, "preset_mode": "Auto", "preset_modes": ["Auto", "Nuit", "Manuel", "Mode"]], ago: 20000)
+        s("number.purificateur_favorite_fan_level", "5", ["friendly_name": "Purificateur 3H * motor-speed favorite-fan-level", "min": 0, "max": 14, "step": 1])
         s("sensor.purificateur_pm2_5", "8", ["friendly_name": "Purificateur 3H PM2,5", "unit_of_measurement": "µg/m³", "device_class": "pm25", "state_class": "measurement"])
         s("sensor.purificateur_humidity", "46", ["friendly_name": "Purificateur 3H Humidité", "unit_of_measurement": "%", "device_class": "humidity", "state_class": "measurement"])
         s("sensor.purificateur_temperature", "20.4", ["friendly_name": "Purificateur 3H Température", "unit_of_measurement": "°C", "device_class": "temperature", "state_class": "measurement"])
@@ -188,8 +189,9 @@ actor DemoBackend: HABackend {
                 if let h = data["hs_color"] { a["hs_color"] = h; a["color_mode"] = "hs"; a["color_temp_kelvin"] = .null }
                 if states[id]?["a"]["brightness"].double == nil && a["brightness"] == nil { a["brightness"] = 200; a["color_mode"] = "color_temp"; a["color_temp_kelvin"] = 2700 }
                 await set(id, "on", a)
-            case ("fan", "set_percentage"): await set(id, (data["percentage"]?.double ?? 0) > 0 ? "on" : "off", ["percentage": data["percentage"] ?? 0, "preset_mode": id.contains("purif") ? "Fan" : states[id]?["a"]["preset_mode"] ?? .null])
+            case ("fan", "set_percentage"): await set(id, (data["percentage"]?.double ?? 0) > 0 ? "on" : "off", ["percentage": data["percentage"] ?? 0, "preset_mode": id.contains("purif") ? "Mode" : states[id]?["a"]["preset_mode"] ?? .null])
             case ("fan", "set_preset_mode"): await set(id, "on", ["preset_mode": data["preset_mode"] ?? .null])
+            case ("fan", "turn_on") where data["preset_mode"] != nil: await set(id, "on", ["preset_mode": data["preset_mode"] ?? .null])
             case ("fan", "oscillate"): await set(id, nil, ["oscillating": data["oscillating"] ?? false])
             case ("vacuum", "start"), ("vacuum", "vacuum_clean_segment"), ("vacuum", "vacuum_clean_zone"): await set(id, "cleaning")
             case ("vacuum", "vacuum_rename_segment"):
@@ -297,8 +299,8 @@ actor DemoBackend: HABackend {
                     add(at(17.2 + k), "on", ["brightness": 210, "color_temp_kelvin": 2900]); add(at(22.5 + k), "off")
                 case "light.chevet": add(at(0), "off"); add(at(21.8 + k), "on", ["brightness": 90, "color_temp_kelvin": 2200]); add(at(23.2 + k / 2), "off")
                 case "fan.purificateur":
-                    add(at(0), "on", ["preset_mode": "Silent"]); add(at(8), "on", ["preset_mode": "Auto"])
-                    add(at(18.3), "on", ["percentage": JSON(70 + k * 20)]); add(at(20), "on", ["preset_mode": "Auto"]); add(at(23), "on", ["preset_mode": "Silent"])
+                    add(at(0), "on", ["preset_mode": "Nuit"]); add(at(8), "on", ["preset_mode": "Auto"])
+                    add(at(18.3), "on", ["percentage": JSON(70 + k * 20)]); add(at(20), "on", ["preset_mode": "Auto"]); add(at(23), "on", ["preset_mode": "Nuit"])
                 case "fan.ventilateur": add(at(0), "off"); if weekend { add(at(14), "on", ["percentage": 45]); add(at(17), "off") }
                 case "vacuum.robot": add(at(0), "docked"); if !weekend { add(at(10), "cleaning"); add(at(11.1), "docked") }
                 default: break

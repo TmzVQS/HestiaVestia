@@ -24,6 +24,18 @@ final class ServerTests: XCTestCase {
         do { _ = try await HALogin.find("http://127.0.0.1:1"); XCTFail() } catch { XCTAssertEqual(error as? HAError, .unreachable) }
     }
 
+    @MainActor func testPurifierSpeed() async throws {
+        let (h, _) = try await connect()
+        func air() -> Device { h.devices.first { $0.kind == .purifier }! }
+        XCTAssertNotNil(air().fineSpeed)
+        h.set(air().primary, on: false); try await until { !air().primary.isOn }
+        try await Task.sleep(for: .seconds(1))
+        for v in [3.0, 12] { // la première fois, il est éteint
+            h.setFineSpeed(air(), v); try await Task.sleep(for: .seconds(9)) // passé 8 s, une valeur non confirmée serait annulée
+            XCTAssertTrue(air().primary.isOn); XCTAssertEqual(air().fineSpeed?.number, v); XCTAssertEqual(air().primary["preset_mode"].string, "Manuel")
+        }
+    }
+
     @MainActor func testDevicesAndCommands() async throws {
         let (h, _) = try await connect()
         XCTAssertEqual(Dictionary(grouping: h.devices, by: \.kind).mapValues(\.count), [.light: 2, .purifier: 1, .fan: 1, .vacuum: 1, .sensor: 1])
