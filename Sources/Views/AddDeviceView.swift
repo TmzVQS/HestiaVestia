@@ -9,7 +9,8 @@ struct AddDeviceView: View {
     @State private var loading = true
     @State private var search = ""
 
-    private struct Guide: Identifiable { var id: String { handler }; let handler: String; let title: String; let symbol: String; let detail: String; let help: String; var custom = false }
+    /// L'identifiant diffère de celui de la marque : la même liste contient aussi toutes les marques.
+    private struct Guide: Identifiable { var id: String { "guide." + handler }; let handler: String; let title: String; let symbol: String; let detail: String; let help: String; var custom = false }
     private let guides = [
         Guide(handler: "yeelight", title: "Ampoule Mi ou Yeelight", symbol: "lightbulb.fill", detail: "Avec son adresse IP", help: "Il faut d'abord activer le « Contrôle LAN » de l'ampoule dans l'app Yeelight (même compte Xiaomi). Son adresse IP se trouve dans l'app Yeelight, dans Xiaomi Home ou dans ta box."),
         Guide(handler: "xiaomi_miio", title: "Purificateur ou ventilateur Xiaomi", symbol: "air.purifier.fill", detail: "Compte Xiaomi, ou adresse IP et jeton", help: "Entre ton compte Xiaomi et sa région : Home Assistant récupère le jeton de l'appareil puis lui parle directement sur ton Wi-Fi. Tu peux aussi cocher la saisie manuelle pour donner l'adresse IP et le jeton."),
