@@ -37,7 +37,7 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 - **Les départs demandent une adresse extérieure** : une fois hors du Wi-Fi, l'iPhone doit pouvoir joindre le serveur (voir le guide, étape 4).
 - **La présence dans une pièce demande un capteur** de présence. Le GPS n'est pas assez précis et le robot ne voit pas les gens.
 - **Les alertes** arrivent en quelques secondes quand Logis est ouverte sur le Mac. Sur iPhone, iOS choisit quand la réveiller : elles peuvent arriver en retard. Pour un détecteur de fumée, garde une vraie sirène.
-- **Essayé avec de vrais appareils** : lampes Yeelight, purificateur, ventilateur et robot Xiaomi. Les autres genres sont testés avec les appareils simulés de Home Assistant.
+- **Essayé avec de vrais appareils** : lampes Yeelight, purificateur, ventilateur et robot Xiaomi avec sa carte, et accès de l'extérieur par Tailscale. Les autres genres sont testés avec les appareils simulés de Home Assistant.
 - **Pas de widget ni d'app Apple Watch** : ils demandent un compte développeur Apple payant.
 - **Les sauvegardes contiennent tes accès** et ne sont pas chiffrées : ne les partage pas.
 - **Connexions vers l'extérieur** : l'app interroge GitHub une fois par jour pour savoir si une nouvelle version existe. Quand tu places ta maison par son adresse, celle-ci est cherchée dans Plans d'Apple.
