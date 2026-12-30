@@ -117,8 +117,9 @@ extension Home {
             out.append(Insight(id: "lights", level: .info, symbol: "lightbulb.max.fill", title: forgotten.count == 1 ? "\(forgotten[0].name) est allumée depuis longtemps" : "\(forgotten.count) lumières allumées depuis longtemps",
                                detail: "Plus de 6 heures sans changement.", action: .turnOff(forgotten.map(\.primary.id)), actionLabel: "Éteindre"))
         }
-        if let me, me.state == "not_home" {
-            let on = controllable.filter { $0.primary.isOn && $0.kind != .vacuum }
+        // Au travail ou dans une autre zone, l'état est le nom de cette zone.
+        if let me, me.isKnown, me.state != "home" {
+            let on = controllable.filter { $0.primary.isOn && $0.kind.canBeSwitchedOff }
             if !on.isEmpty { out.append(Insight(id: "away", level: .warning, symbol: "figure.walk.departure", title: "Tu es dehors et \(on.count == 1 ? "\(on[0].name) tourne" : "\(on.count) appareils tournent") encore", detail: on.map(\.name).formatted(.list(type: .and).locale(Labels.fr)), action: .turnOff(on.map(\.primary.id)), actionLabel: "Éteindre")) }
         }
         if let r = robotWithoutMap {

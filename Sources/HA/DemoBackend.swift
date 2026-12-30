@@ -16,7 +16,7 @@ actor DemoBackend: HABackend {
         "d_lamp1": ("Lampe du salon", "Yeelight", "yeelink.light.color3", "salon"),
         "d_lamp2": ("Lampe de chevet", "Yeelight", "yeelink.light.color3", "chambre"),
         "d_air": ("Purificateur 3H", "Xiaomi", "zhimi.airpurifier.mb3", "salon"),
-        "d_fan": ("Ventilateur", "Xiaomi", "dmaker.fan.p9", "chambre"),
+        "d_fan": ("Ventilateur", "Xiaomi", "zhimi.fan.za3", "chambre"),
         "d_vac": ("Robot S10+", "Dreame", "dreame.vacuum.r2211o", "cuisine"),
         "d_occ": ("Présence du salon", "Démo", "", "salon"),
     ]
@@ -70,7 +70,7 @@ actor DemoBackend: HABackend {
         s("sensor.purificateur_filter_life", "14", ["friendly_name": "Purificateur 3H Filtre restant", "unit_of_measurement": "%", "state_class": "measurement"])
         s("switch.purificateur_child_lock", "off", ["friendly_name": "Purificateur 3H Verrou enfant"])
         s("select.purificateur_led", "dim", ["friendly_name": "Purificateur 3H Luminosité de l'écran", "options": ["bright", "dim", "off"]])
-        s("fan.ventilateur", "off", ["friendly_name": "Ventilateur", "percentage": 40, "percentage_step": 1, "oscillating": false, "preset_modes": ["Normal", "Nature"], "preset_mode": "Nature"], ago: 90000)
+        s("fan.ventilateur", "off", ["friendly_name": "Ventilateur", "percentage": 50, "percentage_step": 25, "oscillating": false, "preset_modes": ["Straight Wind", "Natural Wind"], "preset_mode": "Natural Wind"], ago: 90000)
         s("vacuum.robot", "docked", ["friendly_name": "Robot S10+", "fan_speed": "Standard", "fan_speed_list": ["Silent", "Standard", "Strong", "Turbo"], "supported_features": 15932], ago: 30000)
         let (rooms, cal) = Self.plan
         s("camera.robot_map", "idle", ["friendly_name": "Robot S10+ Carte", "entity_picture": "/demo/map", "calibration_points": cal,

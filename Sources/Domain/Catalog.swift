@@ -16,7 +16,7 @@ enum Catalog {
         // Mesures
         "battery_level": .init(.measure, "Batterie", "%"), "charging_state": .init(.measure, "Charge"), "temperature": .init(.measure, "Température"),
         "relative_humidity": .init(.measure, "Humidité"), "pm2_5_density": .init(.measure, "Particules fines"), "filter_used_time": .init(.measure, "Filtre utilisé depuis", "h"),
-        "purify_volume": .init(.measure, "Air purifié", "m³"), "motor_speed": .init(.measure, "Vitesse du moteur"), "fault": .init(.measure, "Défaut"), "faults": .init(.hidden),
+        "purify_volume": .init(.measure, "Air purifié", "m³"), "motor_speed": .init(.measure, "Vitesse du moteur", "tr/min"), "fault": .init(.measure, "Défaut"), "faults": .init(.hidden),
         "cleaning_area": .init(.measure, "Surface nettoyée", "m²"), "cleaning_time": .init(.measure, "Durée du nettoyage", "min"),
         "total_clean_area": .init(.measure, "Surface totale", "m²"), "total_clean_time": .init(.measure, "Temps total", "min"), "total_clean_times": .init(.measure, "Nettoyages"),
         "waterbox_status": .init(.measure, "Réservoir d'eau"), "finish_clean": .init(.measure, "Dernier nettoyage"), "cleanup_completed": .init(.hidden),
@@ -39,7 +39,17 @@ enum Catalog {
     private static let byLength = xiaomi.keys.sorted { $0.count > $1.count }
 
     /// « number.dreame_de_105_r2211o_clean_rags_tip_p_4_16 » → « clean_rags_tip ».
-    static func key(_ id: String) -> String? {
+    /// Retenu : l'accueil le demande pour chaque réglage de chaque appareil à chaque nouvelle mesure.
+    @MainActor static func key(_ id: String) -> String? {
+        if let k = keys[id] { return k }
+        let k = findKey(id)
+        keys[id] = .some(k)
+        return k
+    }
+    @MainActor private static var keys: [String: String?] = [:]
+    private static func findKey(_ id: String) -> String? {
+        // « light.zhimi_de_105_mb3_s_6_indicator_light » : ici le nom vient après le numéro.
+        if let m = id.firstMatch(of: /_s_\d+_([a-z0-9_]+)$/) { return xiaomi[String(m.1)] == nil ? nil : String(m.1) }
         guard let m = id.firstMatch(of: /_(p|a|e)_(\d+)_(\d+)$/) else { return nil }
         let full = id, stem = String(id[..<m.range.lowerBound])
         return byLength.first { $0.contains("_p_") ? full.hasSuffix("_" + $0) : stem.hasSuffix("_" + $0) }

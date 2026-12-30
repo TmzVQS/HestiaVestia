@@ -9,7 +9,7 @@ DEVICES = {
     "salon": ("Ampoule salon", "Yeelight", "yeelink.light.color3"),
     "chambre": ("Ampoule chambre", "Yeelight", "yeelink.light.color3"),
     "purifier": ("Mi Air Purifier 3H", "Xiaomi", "zhimi.airpurifier.mb3"),
-    "fan": ("Ventilateur", "Xiaomi", "dmaker.fan.p9"),
+    "fan": ("Ventilateur", "Xiaomi", "zhimi.fan.za3"),
     "vacuum": ("Robot Vacuum S10+", "Dreame", "dreame.vacuum.r2211o"),
     "occ": ("Présence salon", "Test", "occupancy"),
 }

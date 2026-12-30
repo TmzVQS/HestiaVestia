@@ -217,8 +217,11 @@ struct RobotRooms: View {
     }
     private func move(_ ids: [Int], _ i: Int) {
         var l = ids; l.swapAt(i, i - 1)
-        for (n, id) in l.enumerated() { device.room(id, "order")?.expect(String(n + 1)) }
-        home.perform { try await home.robot(device, "set_cleaning_sequence", ["cleaning_sequence": .array(l.map { JSON($0) })]) }
+        let orders = l.map { device.room($0, "order") }
+        for (n, o) in orders.enumerated() { o?.expect(String(n + 1)) }
+        home.perform {
+            do { try await home.robot(device, "set_cleaning_sequence", ["cleaning_sequence": .array(l.map { JSON($0) })]); orders.forEach { $0?.confirm() } } catch { orders.forEach { $0?.rollback() }; throw error }
+        }
     }
 }
 

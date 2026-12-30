@@ -6,7 +6,7 @@ from . import device
 async def async_setup_entry(hass, entry, add):
     items = [
         SimFan("Mi Air Purifier 3H", "purifier", ["Auto", "Nuit", "Manuel", "Mode"], F.PRESET_MODE | F.SET_SPEED, 3),
-        SimFan("Ventilateur", "fan", ["Nature", "Normal"], F.PRESET_MODE | F.SET_SPEED | F.OSCILLATE, 100),
+        SimFan("Ventilateur", "fan", ["Straight Wind", "Natural Wind"], F.PRESET_MODE | F.SET_SPEED | F.OSCILLATE, 4),
     ]
     for i in items:
         i._attr_device_info = device(i._attr_unique_id)
@@ -44,7 +44,7 @@ class SimFan(FanEntity):
 
     async def async_set_percentage(self, percentage):
         # Le vrai purificateur quitte « Manuel » pour « Mode » (trois vitesses) dès qu'il reçoit un pourcentage.
-        self._attr_percentage, self._on, self._attr_preset_mode = percentage, percentage > 0, "Mode" if "Mode" in self._attr_preset_modes else None
+        self._attr_percentage, self._on, self._attr_preset_mode = percentage, percentage > 0, "Mode" if "Mode" in self._attr_preset_modes else self._attr_preset_mode
         self.async_write_ha_state()
 
     async def async_set_preset_mode(self, preset_mode):

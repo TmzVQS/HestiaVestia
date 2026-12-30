@@ -36,6 +36,7 @@ final class Home {
     @ObservationIgnored let backend: any HABackend
     @ObservationIgnored private var infos: [String: DeviceInfo] = [:]
     @ObservationIgnored private var registry: [String: RegistryEntry] = [:]
+    @ObservationIgnored private var oldScenarios: Set<String> = []
     @ObservationIgnored private var regroup: Task<Void, Never>?
     @ObservationIgnored private var reload: Task<Void, Never>?
     @ObservationIgnored private var awaitingSnapshot = true
@@ -107,6 +108,8 @@ final class Home {
             Presence.shared.connected(self)
             if isAdmin, !isDemo, components.contains("backup"), let b = try? await backups() { note(b) }
             await energy.refresh(self)
+            await refreshOldScenarios()
+        } catch HAError.disconnected { // déjà affiché : « Hors ligne »
         } catch { show(error) }
     }
 
@@ -241,10 +244,12 @@ final class Home {
     func say(_ text: String) { toast = Toast(text: text, isError: false) }
 
     /// Envoie une commande et affiche tout de suite le résultat attendu.
-    func call(_ e: Entity, _ service: String, _ data: [String: JSON] = [:], expect state: String? = nil, _ attrs: [String: JSON] = [:], domain: String? = nil) {
-        if state != nil || !attrs.isEmpty { e.expect(state, attrs) }
-        Task {
-            do { try await backend.callService(domain ?? e.domain, service, data, entities: [e.id]) } catch { e.rollback(); show(error) }
+    @discardableResult
+    func call(_ e: Entity, _ service: String, _ data: [String: JSON] = [:], expect state: String? = nil, _ attrs: [String: JSON] = [:], domain: String? = nil) -> Task<Void, Never> {
+        let waits = state != nil || !attrs.isEmpty
+        if waits { e.expect(state, attrs) }
+        return Task {
+            do { try await backend.callService(domain ?? e.domain, service, data, entities: [e.id]); if waits { e.confirm() } } catch { e.rollback(); show(error) }
         }
     }
 
@@ -298,17 +303,30 @@ final class Home {
     // MARK: Scénarios et ambiances
 
     private func loadScenarios(_ ids: Set<String>) async {
-        var out: [Scenario] = []
-        await withTaskGroup(of: Scenario?.self) { g in
+        var out: [Scenario] = [], old: Set<String> = []
+        await withTaskGroup(of: (Scenario, Bool)?.self) { g in
             for id in ids {
                 g.addTask { [backend] in
                     guard let j = try? await backend.rest("GET", "api/config/automation/config/\(id)", nil) else { return nil }
-                    return Scenario(automation: j)
+                    return Scenario(automation: j).map { ($0, j["variables"][Scenario.versionKey].int ?? 1 < Scenario.version) }
                 }
             }
-            for await s in g { if let s { out.append(s) } }
+            for await s in g { if let s { out.append(s.0); if s.1 { old.insert(s.0.id) } } }
         }
         scenarios = out.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        oldScenarios = old
+    }
+
+    /// Une version précédente de l'app écrivait certaines actions autrement : on les réécrit une fois, sans rien changer à ce que l'utilisateur voit.
+    /// Appelé une fois les services connus : sans eux, un ménage par pièce deviendrait un ménage complet.
+    private func refreshOldScenarios() async {
+        guard isAdmin, !isDemo, status.isOnline else { return }
+        for s in scenarios where oldScenarios.contains(s.id) && s.steps.contains(where: \.changedInVersion2) {
+            // L'enregistrer pendant qu'il tourne couperait ses attentes : ce sera pour la prochaine fois.
+            guard let a = automation(s), a["current"].int ?? 0 == 0, let j = try? s.automation(home: self) else { continue }
+            if s.steps.contains(where: { if case .clean(_, let r) = $0 { !r.isEmpty } else { false } }), cleanService == nil { continue }
+            if (try? await backend.rest("POST", "api/config/automation/config/\(s.id)", j)) != nil { oldScenarios.remove(s.id) }
+        }
     }
 
     /// Recharge les scénarios modifiés depuis un autre appareil.
@@ -340,12 +358,17 @@ final class Home {
                 switch e.domain {
                 case "light":
                     v["brightness"] = e["brightness"]
-                    if e["color_mode"].string == "color_temp" { v["color_temp_kelvin"] = e["color_temp_kelvin"] }
-                    else if !e["hs_color"].array.isEmpty { v["hs_color"] = e["hs_color"] }
-                    v["color_mode"] = e["color_mode"]
+                    // Home Assistant refuse toute la lampe si le mode est écrit sans la couleur qui va avec.
+                    let mode = e["color_mode"].text, key = mode == "color_temp" ? "color_temp_kelvin" : mode + "_color"
+                    if e.isWhite == (mode == "color_temp"), !e[key].isNull { v["color_mode"] = .string(mode); v[key] = e[key] }
                 case "fan":
-                    if let p = e["preset_mode"].string { v["preset_mode"] = .string(p) } else { v["percentage"] = e["percentage"] }
                     v["oscillating"] = e["oscillating"]
+                    v["preset_mode"] = e["preset_mode"]
+                    if let n = d.fineSpeed {
+                        // Un pourcentage ferait quitter « Manuel » au purificateur : on retient sa vitesse fine.
+                        if e["preset_mode"].string == d.manualPreset, n.isKnown { ents[n.id] = .object(["state": .string(n.state)]) }
+                        else if e["preset_mode"].string == d.fixedPreset { v["percentage"] = e["percentage"] }
+                    } else if d.kind != .purifier || e["preset_mode"].isNull { v["percentage"] = e["percentage"] }
                 default: break
                 }
             }

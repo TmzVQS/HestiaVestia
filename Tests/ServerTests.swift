@@ -36,6 +36,33 @@ final class ServerTests: XCTestCase {
         }
     }
 
+    /// Ambiance et scénario redonnent exactement ce qui a été réglé, sur des appareils qui se comportent comme les vrais.
+    @MainActor func testAmbianceAndScenarioKeepTheSettings() async throws {
+        let (h, _) = try await connect()
+        func dev(_ k: DeviceKind) -> Device { h.devices.first { $0.kind == k }! }
+        let lamp = h.entity("light.ampoule_salon")!, fan = dev(.fan).primary
+        h.call(lamp, "turn_on", ["brightness_pct": 40, "hs_color": [120, 100]]); h.call(fan, "turn_on", ["percentage": 75]); h.setFineSpeed(dev(.purifier), 11)
+        try await until { lamp["color_mode"].string == "rgb" && fan["percentage"].int == 75 && dev(.purifier).primary["preset_mode"].string == "Manuel" && dev(.purifier).fineSpeed?.number == 11 }
+        try await h.saveAmbiance(id: "logis_audit", name: "Audit", icon: "mdi:sofa", devices: [h.device(owning: lamp.id)!, dev(.fan), dev(.purifier)])
+        try await until { h.ambiances.contains { $0.friendlyName == "Audit" } }
+        h.call(lamp, "turn_on", ["brightness_pct": 100, "color_temp_kelvin": 4000]); h.call(fan, "set_percentage", ["percentage": 25]); h.setPreset(dev(.purifier).primary, "Auto"); h.call(dev(.purifier).fineSpeed!, "set_value", ["value": 2])
+        try await until { lamp["color_mode"].string == "color_temp" && fan["percentage"].int == 25 && dev(.purifier).primary["preset_mode"].string == "Auto" && dev(.purifier).fineSpeed?.number == 2 }
+        let scene = h.ambiances.first { $0.friendlyName == "Audit" }!
+        h.call(scene, "turn_on")
+        try await until { lamp["color_mode"].string == "rgb" && lamp["hs_color"][0].double == 120 && lamp["brightness"].int == 102 && fan["percentage"].int == 75 && dev(.purifier).primary["preset_mode"].string == "Manuel" && dev(.purifier).fineSpeed?.number == 11 }
+        try await h.deleteAmbiance(scene)
+        // Un scénario écrit par une ancienne version (un pourcentage) est réécrit à la connexion suivante.
+        let s = Scenario(name: "Audit air", icon: "aqi.medium", mode: .moment, triggers: [.nobodyHome], steps: [.fan(entity: dev(.purifier).primary.id, speed: 100, preset: nil)])
+        var old = try s.automationJSON(cleanService: nil, summary: "x").object; old["variables"] = ["logis_scenario": old["variables"]!["logis_scenario"]]
+        _ = try await h.backend.rest("POST", "api/config/automation/config/\(s.id)", .object(old)); try await until { h.automation(s) != nil }
+        let (h2, _) = try await connect(); try await until { h2.scenarios.contains { $0.id == s.id } }
+        var now = JSON.null
+        for _ in 0..<40 { now = try await h.backend.rest("GET", "api/config/automation/config/\(s.id)", nil); if now["variables"]["logis_version"].int == 2 { break }; try await Task.sleep(for: .milliseconds(250)) }
+        XCTAssertEqual(now["actions"].array.map { $0["action"].string }, ["number.set_value", "fan.turn_on"]); XCTAssertEqual(now["alias"].string, "Audit air")
+        h.runNow(s, h.automation(s)!); try await until { dev(.purifier).fineSpeed?.number == 14 && dev(.purifier).primary["preset_mode"].string == "Manuel" }
+        try await h.delete(s)
+    }
+
     @MainActor func testDevicesAndCommands() async throws {
         let (h, _) = try await connect()
         XCTAssertEqual(Dictionary(grouping: h.devices, by: \.kind).mapValues(\.count), [.light: 2, .purifier: 1, .fan: 1, .vacuum: 1, .sensor: 1])
@@ -320,8 +347,13 @@ final class ServerTests: XCTestCase {
     @MainActor func testReconnects() async throws {
         let (h, _) = try await connect()
         let client = h.backend as! HAClient
+        // Coupé en plein chargement, puis une fois tout chargé : l'app s'en rend compte tout de suite.
         await client.dropForTests()
-        try await until { !h.status.isOnline }
+        try await until(5) { !h.status.isOnline }
+        try await until { h.status.isOnline && h.energy.updated != nil && !h.energy.loading }
+        try await Task.sleep(for: .seconds(1))
+        await client.dropForTests()
+        try await until(5) { !h.status.isOnline }
         try await until { h.status.isOnline }
         try await Task.sleep(for: .seconds(1))
         let l = h.entity("light.ampoule_salon")!; let was = l.isOn

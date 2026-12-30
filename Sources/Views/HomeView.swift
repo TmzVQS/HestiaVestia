@@ -112,7 +112,7 @@ private struct RoomSwitch: View {
     @Environment(Home.self) private var home
     let devices: [Device]
     var body: some View {
-        let on = devices.filter { $0.primary.isOn && $0.primary.canToggle && $0.kind != .vacuum && $0.kind != .lock }
+        let on = devices.filter { $0.primary.isOn && $0.primary.canToggle && $0.kind.canBeSwitchedOff }
         if !on.isEmpty { Button("Tout éteindre") { Haptic.tap(); home.turnOff(on) }.buttonStyle(.borderless) }
     }
 }

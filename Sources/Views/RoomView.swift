@@ -7,7 +7,7 @@ struct RoomView: View {
     let id: String
     var body: some View {
         let list = home.devices(in: id)
-        let on = list.filter { $0.primary.isOn && $0.primary.canToggle && ![.vacuum, .lock, .mower].contains($0.kind) }
+        let on = list.filter { $0.primary.isOn && $0.primary.canToggle && $0.kind.canBeSwitchedOff }
         let measures = list.flatMap { d in [d.temperature, d.humidity, d.pm25].compactMap { $0 }.filter(\.isKnown).map { (d, $0) } }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {

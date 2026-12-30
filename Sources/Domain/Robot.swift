@@ -131,7 +131,7 @@ extension Home {
         // L'une après l'autre : le robot enregistre toute sa table à chaque changement.
         Task {
             for (i, e) in list.enumerated() {
-                do { try await backend.callService("select", "select_option", ["option": .string(option)], entities: [e.id]) } catch { list[i...].forEach { $0.rollback() }; show(error); return }
+                do { try await backend.callService("select", "select_option", ["option": .string(option)], entities: [e.id]); e.confirm() } catch { list[i...].forEach { $0.rollback() }; show(error); return }
             }
         }
     }

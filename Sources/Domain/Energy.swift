@@ -47,7 +47,7 @@ struct PowerProfile: Codable, Equatable, Sendable {
             let preset = a["preset_mode"]?.string?.lowercased() ?? ""
             var p = (a["percentage"]?.double ?? 50) / 100
             if kind == .purifier {
-                if preset.contains("silent") || preset.contains("sleep") { p = 0.15 } else if preset.contains("auto") { p = 0.35 }
+                if ["silent", "sleep", "nuit", "night"].contains(where: preset.contains) { p = 0.15 } else if preset.contains("auto") { p = 0.35 }
             }
             // La puissance d'une hélice monte beaucoup plus vite que sa vitesse.
             return standby + (max - standby) * (0.06 + 0.94 * pow(Swift.min(Swift.max(p, 0), 1), 2.2))
@@ -85,20 +85,34 @@ final class EnergyStore {
     private(set) var custom: [String: PowerProfile]
     @ObservationIgnored private let file: URL?
 
-    private struct Disk: Codable { var hours: [String: [Int: Double]]; var tariff: Tariff; var custom: [String: PowerProfile] }
+    /// Dernière lumière vue de chaque lampe. Home Assistant n'enregistre ni l'intensité ni la couleur : sans ça, une lampe tamisée comptait comme à fond.
+    struct Glow: Codable, Equatable, Sendable {
+        var brightness: Double, kelvin: Double?
+        func fill(_ a: [String: JSON]) -> [String: JSON] {
+            guard a["brightness"]?.double == nil else { return a }
+            return a.merging(["brightness": JSON(brightness)].merging(kelvin.map { ["color_temp_kelvin": JSON($0)] } ?? ["hs_color": [0, 100]]) { $1 }) { $1 }
+        }
+    }
+    @ObservationIgnored private(set) var glows: [String: Glow]
+
+    private struct Disk: Codable { var hours: [String: [Int: Double]]; var tariff: Tariff; var custom: [String: PowerProfile]; var glows: [String: Glow]? }
 
     init(folder: URL?) {
         file = folder?.appending(path: "energie.json")
         let d = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Disk.self, from: $0) }
-        hours = d?.hours ?? [:]
-        since = Self.first(d?.hours ?? [:])
+        // Première ouverture depuis que les lampes sont mieux comptées : les derniers jours sont recalculés.
+        let limit = Self.hour(Date()) - 24 * Self.window
+        let known = d.map { d in d.glows == nil ? d.hours.mapValues { $0.filter { $0.key < limit } } : d.hours } ?? [:]
+        hours = known
+        since = Self.first(known)
+        glows = d?.glows ?? [:]
         tariff = d?.tariff ?? Tariff()
         custom = d?.custom ?? [:]
     }
 
     private func save() {
         guard let file else { return }
-        let d = Disk(hours: hours, tariff: tariff, custom: custom)
+        let d = Disk(hours: hours, tariff: tariff, custom: custom, glows: glows)
         Task.detached(priority: .utility) { try? JSONEncoder().encode(d).write(to: file, options: .atomic) }
     }
 
@@ -121,7 +135,11 @@ final class EnergyStore {
     /// Puissance à cet instant.
     func watts(_ d: Device) -> Double? {
         if let p = d.entities.first(where: { $0.deviceClass == "power" }), let v = p.number { return p.unit == "kW" ? v * 1000 : v }
-        if case .estimate(let p) = source(d) { return p.watts(d.kind, state: d.primary.state, d.primary.attributes) }
+        if case .estimate(let p) = source(d) { 
+            var a = d.primary.attributes
+            if d.kind == .purifier, let s = d.speedShare { a["percentage"] = JSON(s * 100) }
+            return p.watts(d.kind, state: d.primary.state, a)
+        }
         return nil
     }
 
@@ -146,11 +164,14 @@ final class EnergyStore {
         loading = true
         defer { loading = false }
         let now = Date(), nowHour = Self.hour(now)
+        for d in home.devices where d.kind == .light && d.primary.isOn {
+            if let b = d.primary["brightness"].double { glows[d.id] = Glow(brightness: b, kelvin: d.primary.isWhite ? d.primary["color_temp_kelvin"].double ?? 2700 : nil) }
+        }
         let jobs = home.devices.compactMap { d -> Job? in
             let src = source(d)
             guard src != .unknown else { return nil }
             // L'heure en cours et la précédente changent encore : on les refait.
-            return Job(device: d.id, entity: d.primary.id, kind: d.kind, source: src, from: max(nowHour - 24 * Self.window, (hours[d.id]?.keys.max() ?? 0) - 1))
+            return Job(device: d.id, entity: d.primary.id, kind: d.kind, source: src, glow: glows[d.id], fine: d.fineTarget, from: max(nowHour - 24 * Self.window, (hours[d.id]?.keys.max() ?? 0) - 1))
         }
         let backend = home.backend
         // Quatre appareils à la fois, puis un seul affichage à la fin.
@@ -171,7 +192,7 @@ final class EnergyStore {
         save()
     }
 
-    private struct Job: Sendable { let device: String, entity: String, kind: DeviceKind, source: EnergySource, from: Int }
+    private struct Job: Sendable { let device: String, entity: String, kind: DeviceKind, source: EnergySource, glow: Glow?, fine: FineTarget?, from: Int }
 
     nonisolated private static func fetch(_ j: Job, _ backend: any HABackend, _ now: Date) async throws -> [Int: Double] {
         let start = Date(timeIntervalSince1970: Double(j.from) * 3600)
@@ -179,9 +200,11 @@ final class EnergyStore {
         case .unknown: return [:]
         case .estimate(let p):
             let r = try await backend.send("history/history_during_period", [
-                "start_time": .string(Dates.iso(start)), "entity_ids": [.string(j.entity)],
+                "start_time": .string(Dates.iso(start)), "entity_ids": JSON([j.entity] + (j.fine.map { [$0.number] } ?? [])),
                 "significant_changes_only": false, "minimal_response": false, "no_attributes": false])
-            return integrate(r[j.entity].array, j.kind, p, from: start, to: now)
+            var rows = r[j.entity].array
+            if let f = j.fine { rows = follow(rows, r[f.number].array, f) }
+            return integrate(rows, j.kind, p, glow: j.glow, from: start, to: now)
         case .energyMeter(let id), .powerMeter(let id):
             let power = if case .powerMeter = j.source { true } else { false }
             let r = try await backend.send("recorder/statistics_during_period", [
@@ -193,8 +216,27 @@ final class EnergyStore {
         }
     }
 
+    /// En mode manuel, la vitesse d'un purificateur est dans un réglage à part : on la remet à sa place dans l'historique.
+    nonisolated static func follow(_ rows: [JSON], _ levels: [JSON], _ f: FineTarget) -> [JSON] {
+        func time(_ r: JSON) -> Double { r["lu"].double ?? r["lc"].double ?? 0 }
+        let all = (rows.map { (time($0), $0, true) } + levels.map { (time($0), $0, false) }).sorted { $0.0 < $1.0 }
+        var state: JSON?, level: Double?, out: [JSON] = []
+        for (t, r, main) in all {
+            if main { state = r } else { level = r["s"].double ?? level }
+            guard var o = state?.object else { continue }
+            o["lu"] = JSON(t)
+            if let level, o["a"]?["preset_mode"].string == f.preset {
+                var a = o["a"]?.object ?? [:]
+                a["percentage"] = JSON((level - f.low) / max(1, f.high - f.low) * 100)
+                o["a"] = .object(a)
+            }
+            out.append(.object(o))
+        }
+        return out
+    }
+
     /// Additionne la puissance de chaque état entre deux changements, heure par heure.
-    nonisolated static func integrate(_ rows: [JSON], _ kind: DeviceKind, _ p: PowerProfile, from: Date, to: Date) -> [Int: Double] {
+    nonisolated static func integrate(_ rows: [JSON], _ kind: DeviceKind, _ p: PowerProfile, glow: Glow? = nil, from: Date, to: Date) -> [Int: Double] {
         var out: [Int: Double] = [:]
         for (i, r) in rows.enumerated() {
             guard let lu = r["lu"].double ?? r["lc"].double else { continue }
@@ -202,7 +244,7 @@ final class EnergyStore {
             var t = max(lu, from.timeIntervalSince1970)
             let end = min(next, to.timeIntervalSince1970)
             guard end > t else { continue }
-            let w = p.watts(kind, state: r["s"].text, r["a"].object)
+            let a = r["a"].object, w = p.watts(kind, state: r["s"].text, kind == .light ? glow?.fill(a) ?? a : a)
             while t < end {
                 let h = Int(t / 3600), stop = min(end, Double(h + 1) * 3600)
                 out[h, default: 0] += w * (stop - t) / 3600

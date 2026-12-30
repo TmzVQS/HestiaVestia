@@ -51,7 +51,7 @@ extension Entity {
     /// Couleur réelle de la lampe quand on la connaît.
     var glow: Color {
         let hs = self["hs_color"].array
-        if self["color_mode"].string != "color_temp", hs.count == 2, let h = hs[0].double, let s = hs[1].double {
+        if !isWhite, hs.count == 2, let h = hs[0].double, let s = hs[1].double {
             return Color(hue: h / 360, saturation: s / 100 * 0.85, brightness: 1)
         }
         if let k = self["color_temp_kelvin"].double { return Color(kelvin: k) }
@@ -152,6 +152,8 @@ struct LevelSlider: View {
     var onChange: (Double, Bool) -> Void
     @State private var dragging = false
     @State private var startValue = 0.0
+    /// Remis à faux par le système, même quand le défilement de la page interrompt le geste.
+    @GestureState private var finger = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -179,11 +181,13 @@ struct LevelSlider: View {
             }
             .clipShape(.rect(cornerRadius: 20))
             .contentShape(.rect)
-            .gesture(DragGesture(minimumDistance: 6).onChanged { d in
+            .gesture(DragGesture(minimumDistance: 6).updating($finger) { _, on, _ in on = true }.onChanged { d in
                 if !dragging { dragging = true; startValue = value }
                 // Un glissement vertical sert à faire défiler la page.
                 move(startValue + d.translation.width / w * (range.upperBound - range.lowerBound), false)
-            }.onEnded { _ in dragging = false; onChange(value, true) })
+            }.onEnded { _ in if dragging { dragging = false; onChange(value, true) } })
+            // Geste interrompu : sans ça, la réglette resterait bloquée et ne suivrait plus l'appareil.
+            .onChange(of: finger) { _, on in if !on, dragging { dragging = false; onChange(value, true) } }
             .simultaneousGesture(SpatialTapGesture().onEnded { t in
                 move(range.lowerBound + t.location.x / w * (range.upperBound - range.lowerBound), true)
             })
@@ -195,7 +199,7 @@ struct LevelSlider: View {
         .accessibilityLabel(label)
         .accessibilityValue(format(value))
         .accessibilityAdjustableAction { a in
-            let d = (range.upperBound - range.lowerBound) / 10
+            let d = max(step, (range.upperBound - range.lowerBound) / 10)
             move(value + (a == .increment ? d : -d), true)
         }
     }
@@ -206,15 +210,24 @@ struct LevelSlider: View {
     }
 }
 
-/// Envoie au plus quatre commandes par seconde pendant un glissement, et toujours la dernière.
+/// Pendant un glissement, une commande à la fois et quatre par seconde au plus ; la dernière part toujours.
+/// Envoyées sans attendre, elles pouvaient arriver dans le désordre et la lampe finissait sur une ancienne valeur.
 @MainActor final class Throttle {
-    private var last = Date.distantPast
-    private var task: Task<Void, Never>?
-    func run(final: Bool, _ work: @escaping @MainActor () -> Void) {
-        task?.cancel()
-        let wait = 0.25 - Date().timeIntervalSince(last)
-        if final || wait <= 0 { last = Date(); work(); return }
-        task = Task { try? await Task.sleep(for: .seconds(wait)); if !Task.isCancelled { last = Date(); work() } }
+    private var next: (@MainActor () -> Task<Void, Never>)?
+    private var loop: Task<Void, Never>?
+    func run(_ work: @escaping @MainActor () -> Task<Void, Never>) {
+        next = work
+        guard loop == nil else { return }
+        loop = Task {
+            while let go = next {
+                next = nil
+                let start = Date()
+                await go().value
+                let left = 0.25 - Date().timeIntervalSince(start)
+                if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+            }
+            loop = nil
+        }
     }
 }
 

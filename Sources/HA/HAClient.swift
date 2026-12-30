@@ -77,7 +77,7 @@ actor HAClient: HABackend {
                 let (s, version, url) = try await open()
                 socket = s; base = url; nextID = 1; failures = 0
                 // La lecture doit déjà tourner quand l'app envoie ses premières demandes.
-                let reader = Task { try await self.read(s) }
+                let reader = Task { do { try await self.read(s) } catch { self.lost(s); throw error } }
                 await status?(.online(remote: url == credentials.remoteURL.map(real), version: version))
                 try await withTaskCancellationHandler { try await reader.value } onCancel: { reader.cancel() }
             } catch {
@@ -94,6 +94,9 @@ actor HAClient: HABackend {
             await nap.value
         }
     }
+
+    /// Coupure pendant le chargement : les demandes en attente échouent tout de suite, au lieu de patienter 25 s chacune.
+    private func lost(_ s: URLSessionWebSocketTask) { if socket === s { close(.disconnected) } }
 
     private func close(_ e: HAError) {
         socket?.cancel(with: .goingAway, reason: nil)

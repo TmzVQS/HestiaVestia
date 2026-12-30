@@ -104,7 +104,7 @@ private struct LightControls: View {
                 LevelSlider(label: "Luminosité", symbol: "sun.max.fill", tint: e.isOn ? e.glow : .lamp, value: $level, range: 0.01...1) { v, final in
                     touching = !final
                     let b = max(1, (v * 255).rounded())
-                    throttle.run(final: final) { home.call(e, "turn_on", ["brightness_pct": JSON(max(1, Int((v * 100).rounded())))], expect: "on", ["brightness": JSON(b)]) }
+                    throttle.run { home.call(e, "turn_on", ["brightness_pct": JSON(max(1, Int((v * 100).rounded())))], expect: "on", ["brightness": JSON(b)]) }
                 }
             }
             if hasWhite && hasColor {
@@ -116,23 +116,23 @@ private struct LightControls: View {
                             gradient: stride(from: r.lowerBound, through: r.upperBound, by: (r.upperBound - r.lowerBound) / 5).map { Color(kelvin: $0) },
                             value: $kelvin, range: r, step: 50, format: { "\(Int($0)) K" }) { v, final in
                     touching = !final
-                    throttle.run(final: final) { home.call(e, "turn_on", ["color_temp_kelvin": JSON(v)], expect: "on", ["color_temp_kelvin": JSON(v), "color_mode": "color_temp"]) }
+                    throttle.run { home.call(e, "turn_on", ["color_temp_kelvin": JSON(v)], expect: "on", e.look(kelvin: v)) }
                 }
-                Chips(items: [2200, 2700, 4000, 5500].filter { r.contains(Double($0)) }, selected: e.isOn && e["color_mode"].string == "color_temp" ? Int(kelvin) : nil, tint: .orange,
+                Chips(items: [2200, 2700, 4000, 5500].filter { r.contains(Double($0)) }, selected: e.isOn && e.isWhite && e["color_temp_kelvin"].double != nil ? Int(kelvin) : nil, tint: .orange,
                       label: { [2200: "Bougie", 2700: "Chaud", 4000: "Neutre", 5500: "Jour"][$0] ?? "\($0) K" }) { k in
-                    home.call(e, "turn_on", ["color_temp_kelvin": JSON(k)], expect: "on", ["color_temp_kelvin": JSON(k), "color_mode": "color_temp"])
+                    home.call(e, "turn_on", ["color_temp_kelvin": JSON(k)], expect: "on", e.look(kelvin: Double(k)))
                 }
             }
             if hasColor && (colorTab || !hasWhite) {
                 ColorPad(hue: $hue, sat: $sat) { final in
                     touching = !final
                     let hs: JSON = [JSON((hue * 360).rounded()), JSON((sat * 100).rounded())]
-                    throttle.run(final: final) { home.call(e, "turn_on", ["hs_color": hs], expect: "on", ["hs_color": hs, "color_mode": "hs"]) }
+                    throttle.run { home.call(e, "turn_on", ["hs_color": hs], expect: "on", e.look(hs: hs)) }
                 }
             }
         }
         .card()
-        .onAppear { sync(); colorTab = hasColor && e["color_mode"].string != nil && e["color_mode"].string != "color_temp" }
+        .onAppear { sync(); colorTab = hasColor && e["color_mode"].string != nil && !e.isWhite }
         .onChange(of: e.attributes) { if !touching { sync() } }
     }
 
@@ -149,6 +149,8 @@ struct ColorPad: View {
     @Binding var hue: Double
     @Binding var sat: Double
     var onChange: (Bool) -> Void
+    @State private var dragging = false
+    @GestureState private var finger = false
     var body: some View {
         VStack(spacing: 12) {
             GeometryReader { g in
@@ -160,7 +162,8 @@ struct ColorPad: View {
                 }
                 .clipShape(.rect(cornerRadius: 20))
                 .contentShape(.rect)
-                .gesture(DragGesture(minimumDistance: 0).onChanged { set($0.location, g.size); onChange(false) }.onEnded { set($0.location, g.size); onChange(true) })
+                .gesture(DragGesture(minimumDistance: 0).updating($finger) { _, on, _ in on = true }.onChanged { dragging = true; set($0.location, g.size); onChange(false) }.onEnded { dragging = false; set($0.location, g.size); onChange(true) })
+                .onChange(of: finger) { _, on in if !on, dragging { dragging = false; onChange(true) } }
             }
             .frame(height: 170)
             .accessibilityElement()

@@ -9,62 +9,94 @@ final class Entity: Identifiable {
     private(set) var attributes: [String: JSON]
     private(set) var changed: Date
     var registry = RegistryEntry()
-    @ObservationIgnored private var undo: (String, [String: JSON])?
+    /// Le dernier état annoncé par le serveur. `state` et `attributes` montrent par-dessus ce qui vient d'être demandé.
+    @ObservationIgnored private var real: (state: String, attributes: [String: JSON])
+    @ObservationIgnored private var wanted: [String: Wish] = [:]
+    @ObservationIgnored private var sending = 0
     @ObservationIgnored private var undoTask: Task<Void, Never>?
+    /// `before` : la valeur du serveur au moment de la demande. Si elle change ensuite, l'appareil a répondu.
+    private struct Wish { let value: JSON, before: JSON }
+    private static let stateKey = "\u{0}state"
 
     init(_ id: String, compressed c: JSON) {
         self.id = id
         domain = String(id.prefix { $0 != "." })
+        real = (c["s"].text, c["a"].object)
         state = c["s"].text
         attributes = c["a"].object
         changed = Date(timeIntervalSince1970: c["lc"].double ?? c["lu"].double ?? Date().timeIntervalSince1970)
     }
 
     func apply(_ change: JSON) {
-        settle()
         let plus = change["+"]
-        if let s = plus["s"].string, s != state { state = s }
+        if let s = plus["s"].string { real.state = s }
         if let lc = plus["lc"].double { changed = Date(timeIntervalSince1970: lc) }
-        let add = plus["a"].object
-        let remove = change["-"]["a"].strings
-        if !add.isEmpty || !remove.isEmpty {
-            var a = attributes
-            a.merge(add) { $1 }
-            remove.forEach { a[$0] = nil }
-            attributes = a
-        }
+        real.attributes.merge(plus["a"].object) { $1 }
+        change["-"]["a"].strings.forEach { real.attributes[$0] = nil }
+        show()
     }
 
     func replace(_ c: JSON) {
-        settle()
-        state = c["s"].text; attributes = c["a"].object
+        real = (c["s"].text, c["a"].object)
         if let lc = c["lc"].double { changed = Date(timeIntervalSince1970: lc) }
+        show()
     }
 
-    /// Affiche tout de suite le résultat attendu ; revient en arrière si l'appareil ne confirme pas.
+    /// Affiche tout de suite le résultat attendu ; revient à l'état réel si l'appareil ne confirme pas.
+    /// À suivre de `confirm()` quand la commande est passée, ou de `rollback()` si elle a échoué.
     func expect(_ newState: String?, _ attrs: [String: JSON] = [:]) {
-        if undo == nil { undo = (state, attributes) }
-        if let newState { state = newState }
-        attributes.merge(attrs) { $1 }
+        if let newState { wanted[Self.stateKey] = Wish(value: .string(newState), before: .string(real.state)) }
+        for (k, v) in attrs { wanted[k] = Wish(value: v, before: real.attributes[k] ?? .null) }
+        sending += 1
         undoTask?.cancel()
         undoTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(8))
             if !Task.isCancelled { self?.rollback() }
         }
+        show()
     }
+
+    /// Le serveur a accepté la commande : à partir de là, ce que l'appareil annonce compte.
+    func confirm() { sending = max(0, sending - 1); show() }
 
     func rollback() {
         undoTask?.cancel()
-        if let (s, a) = undo { state = s; attributes = a }
-        undo = nil
+        wanted = [:]; sending = 0
+        show()
     }
 
-    private func settle() {
-        guard let (s, a) = undo else { return }
-        // La mise à jour reçue ne contient que des différences : on repart du dernier état confirmé.
-        undoTask?.cancel()
-        state = s; attributes = a
-        undo = nil
+    private func show() {
+        // Une nouvelle sans rapport (batterie, commande précédente…) n'efface pas ce qui vient d'être demandé.
+        wanted = wanted.filter { k, w in
+            let now = k == Self.stateKey ? .string(real.state) : real.attributes[k] ?? .null
+            return !Self.same(now, w.value) && (sending > 0 || now == w.before)
+        }
+        if wanted.isEmpty { undoTask?.cancel(); undoTask = nil }
+        var a = real.attributes, s = real.state
+        // Injoignable : rien de ce qui était attendu n'arrivera.
+        if s != "unavailable" { for (k, w) in wanted { if k == Self.stateKey { s = w.value.text } else { a[k] = w.value } } }
+        if s != state { state = s }
+        if a != attributes { attributes = a }
+    }
+    /// « 5 » et « 5.0 » sont le même réglage.
+    private static func same(_ a: JSON, _ b: JSON) -> Bool {
+        if a == b { return true }
+        if let x = a.double, let y = b.double { return abs(x - y) < 0.001 }
+        return false
+    }
+
+    /// Vrai quand la lampe éclaire en blanc. L'extension Xiaomi se trompe de `color_mode` après un redémarrage ; son mode « Day », lui, est exact.
+    var isWhite: Bool {
+        if registry.platform == "xiaomi_home", let m = self["effect"].string, ["Day", "Color"].contains(m) { return m == "Day" }
+        return self["color_mode"].string == "color_temp"
+    }
+
+    /// Ce qu'on attend d'une lampe à qui on vient de demander du blanc ou une couleur.
+    func look(kelvin: Double? = nil, hs: JSON? = nil) -> [String: JSON] {
+        var a: [String: JSON] = [:]
+        if let kelvin { a = ["color_temp_kelvin": JSON(kelvin), "color_mode": "color_temp"] } else if let hs { a = ["hs_color": hs, "color_mode": "hs"] }
+        if registry.platform == "xiaomi_home" { a["effect"] = kelvin == nil ? "Color" : "Day" }
+        return a
     }
 
     var isAvailable: Bool { state != "unavailable" }
@@ -147,6 +179,11 @@ enum DeviceKind: String, Codable, CaseIterable, Sendable {
         case .other: "Autres"
         }
     }
+}
+
+extension DeviceKind {
+    /// Ce que « Tout éteindre » concerne. Fermer un volet, une vanne ou une serrure n'est pas éteindre.
+    var canBeSwitchedOff: Bool { ![.vacuum, .mower, .lock, .cover, .valve, .alarm].contains(self) }
 }
 
 /// Un appareil physique : ses entités regroupées autour de la commande principale.

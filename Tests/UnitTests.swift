@@ -382,3 +382,68 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(Home.slug("Élodie B."), "elodieb"); XCTAssertEqual(Home.slug("日本"), "invite")
     }
 }
+
+/// Ce que l'audit des vrais appareils a trouvé (décembre 2026).
+final class DeviceAuditTests: XCTestCase {
+    @MainActor private func e(_ id: String, _ s: String, _ a: [String: JSON] = [:], platform: String = "xiaomi_home") -> Entity {
+        let x = Entity(id, compressed: ["s": .string(s), "a": .object(a)]); x.registry = RegistryEntry(deviceID: "d", platform: platform); return x
+    }
+    private func news(_ s: String? = nil, _ a: [String: JSON] = [:]) -> JSON { ["+": .object(["a": .object(a)].merging(s.map { ["s": .string($0)] } ?? [:]) { $1 })] }
+
+    @MainActor func testWhatWasAskedDoesNotJumpBack() {
+        let l = e("light.x", "on", ["brightness": 50, "rssi": 1])
+        l.expect("on", ["brightness": 100]); l.expect("on", ["brightness": 200])
+        l.apply(news(nil, ["rssi": 2])); XCTAssertEqual(l["brightness"].int, 200); XCTAssertEqual(l["rssi"].int, 2)
+        l.apply(news(nil, ["brightness": 100])); XCTAssertEqual(l["brightness"].int, 200, "la réponse de la commande précédente ne compte pas")
+        l.confirm(); l.confirm()
+        l.apply(news(nil, ["brightness": 198])); XCTAssertEqual(l["brightness"].int, 198, "l'appareil a le dernier mot")
+        // Refusée : retour à l'état réel, nouvelles comprises.
+        l.expect("off"); XCTAssertFalse(l.isOn); l.apply(news(nil, ["brightness": 60])); l.rollback(); XCTAssertTrue(l.isOn); XCTAssertEqual(l["brightness"].int, 60)
+        // Injoignable : on le montre tout de suite.
+        l.expect("on", ["brightness": 9]); l.apply(news("unavailable")); XCTAssertFalse(l.isAvailable)
+    }
+
+    @MainActor func testCommandsStayInOrder() async throws {
+        let t = Throttle(); var sent: [Int] = [], running = 0, most = 0
+        for i in 1...12 {
+            t.run { Task { running += 1; most = max(most, running); try? await Task.sleep(for: .milliseconds(i == 1 ? 300 : 20)); sent.append(i); running -= 1 } }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try await until { sent.last == 12 }
+        XCTAssertEqual(most, 1); XCTAssertEqual(sent, sent.sorted()); XCTAssertLessThan(sent.count, 5)
+    }
+
+    /// Après un redémarrage, l'extension Xiaomi annonce une couleur alors que la lampe est blanche.
+    @MainActor func testXiaomiLampTellsWhiteFromColor() {
+        XCTAssertTrue(e("light.a", "on", ["color_mode": "rgb", "effect": "Day", "hs_color": [10, 90]]).isWhite)
+        XCTAssertFalse(e("light.a", "on", ["color_mode": "color_temp", "effect": "Color"]).isWhite)
+        XCTAssertFalse(e("light.a", "on", ["color_mode": "hs", "effect": "Day"], platform: "hue").isWhite)
+        XCTAssertEqual(Catalog.key("light.zhimi_de_1_mb3_s_6_indicator_light"), "indicator_light"); XCTAssertNil(Catalog.key("light.yeelink_de_1_color3_s_2_light"))
+    }
+
+    @MainActor func testFanSpeeds() {
+        func fan(_ step: Double) -> Device { let f = e("fan.x", "on", ["percentage_step": JSON(step), "preset_modes": ["Straight Wind"]]); return Device(id: "d", name: "", maker: "", model: "", areaID: nil, kind: .fan, primary: f, entities: [f], isRegistered: true) }
+        XCTAssertEqual([1.0, 40, 60, 100].map { fan(25).speed(near: $0) }, [25, 50, 50, 100]); XCTAssertEqual(fan(1).speed(near: 37), 37)
+    }
+
+    func testScenarioSpeaksToTheRealDevices() {
+        let f = FineTarget(number: "number.v", preset: "Manuel", low: 0, high: 14)
+        let a = Step.fan(entity: "fan.p", speed: 100, preset: nil).actions(cleanService: nil, fine: ["fan.p": f])
+        XCTAssertEqual(a.map { $0["action"].string }, ["number.set_value", "fan.turn_on"]); XCTAssertEqual(a[0]["data"]["value"].int, 14); XCTAssertEqual(a[1]["data"]["preset_mode"].string, "Manuel")
+        XCTAssertEqual(Step.fan(entity: "fan.q", speed: 50, preset: nil).actions(cleanService: nil, fine: ["fan.p": f])[0]["data"]["percentage"].int, 50)
+        XCTAssertEqual(Step.clean(entity: "vacuum.r", rooms: [2]).actions(cleanService: "dreame_vacuum.vacuum_clean_segment")[0]["data"]["repeats"], .array([]))
+        XCTAssertEqual(Step.power(entities: ["valve.v", "lawn_mower.m"], on: false).actions(cleanService: nil).map { $0["action"].string }, ["lawn_mower.dock", "valve.close_valve"])
+    }
+
+    func testEnergyFollowsTheRealSettings() {
+        let p = PowerProfile(max: 38, standby: 1.5)
+        XCTAssertLessThan(p.watts(.purifier, state: "on", ["preset_mode": "Nuit", "percentage": 100]), 5)
+        let f = FineTarget(number: "n", preset: "Manuel", low: 0, high: 14), rows: [JSON] = [["s": "on", "lu": 0, "a": ["preset_mode": "Manuel", "percentage": 100]]], levels: [JSON] = [["s": "0", "lu": 0], ["s": "14", "lu": 1800]]
+        let h = EnergyStore.integrate(EnergyStore.follow(rows, levels, f), .purifier, p, from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 3600))
+        XCTAssertEqual(h[0]!, (p.watts(.purifier, state: "on", ["percentage": 0]) + 38) / 2, accuracy: 0.01)
+        // Home Assistant n'enregistre pas l'intensité d'une lampe : la dernière vue sert à sa place.
+        let l = PowerProfile(max: 9.3, standby: 1.1), on: [JSON] = [["s": "on", "lu": 0, "a": [:]]], end = Date(timeIntervalSince1970: 3600)
+        let full = EnergyStore.integrate(on, .light, l, from: Date(timeIntervalSince1970: 0), to: end)[0]!, dim = EnergyStore.integrate(on, .light, l, glow: .init(brightness: 26, kelvin: 2700), from: Date(timeIntervalSince1970: 0), to: end)[0]!
+        XCTAssertEqual(full, 9.3, accuracy: 0.05); XCTAssertLessThan(dim, 3)
+    }
+}

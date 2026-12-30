@@ -79,7 +79,7 @@ extension Home {
         perform("« \(s.name) » lancé.") { [self] in
             for step in s.steps {
                 if case .wait = step { continue }
-                for a in step.actions(cleanService: cleanService) {
+                for a in step.actions(cleanService: cleanService, fine: fineTargets) {
                     let p = (a["action"].string ?? "").split(separator: ".").map(String.init)
                     guard p.count == 2 else { continue }
                     try await backend.callService(p[0], p[1], a["data"].object, entities: a["target"]["entity_id"].strings)
@@ -130,7 +130,7 @@ struct TemplatesView: View {
 
     private var models: [Model] {
         let lights = home.devices.filter { $0.kind == .light }.map(\.primary.id)
-        let all = home.controllable.filter { ![.vacuum, .lock, .cover].contains($0.kind) }.map(\.primary.id)
+        let all = home.controllable.filter { $0.kind.canBeSwitchedOff }.map(\.primary.id)
         let me = home.me?.id
         let air = home.devices.first { $0.kind == .purifier }
         let fan = home.devices.first { $0.kind == .fan }
@@ -493,7 +493,7 @@ private struct StepEditor: View {
                 let device = list.first { $0.primary.id == e }, presets = device?.shownPresets ?? []
                 Picker("Appareil", selection: Binding(get: { e }, set: { value = .fan(entity: $0, speed: speed ?? 50, preset: nil) })) { ForEach(list) { Text($0.name).tag($0.primary.id) } }
                 Picker("Mode", selection: Binding(get: { preset }, set: { value = .fan(entity: e, speed: $0 == nil ? speed ?? 50 : nil, preset: $0) })) { Text("Vitesse choisie").tag(String?.none); ForEach(presets, id: \.self) { Text(device?.presetLabel($0) ?? Labels.preset($0)).tag(Optional($0)) } }
-                if preset == nil { VStack(alignment: .leading) { Text("Vitesse : \(speed ?? 50) %"); Slider(value: Binding(get: { Double(speed ?? 50) }, set: { value = .fan(entity: e, speed: Int($0), preset: nil) }), in: 1...100) { Text("Vitesse") }.labelsHidden() } }
+                if preset == nil { VStack(alignment: .leading) { Text("Vitesse : \(device?.speed(near: Double(speed ?? 50)) ?? speed ?? 50) %"); Slider(value: Binding(get: { Double(speed ?? 50) }, set: { value = .fan(entity: e, speed: device?.speed(near: $0) ?? Int($0), preset: nil) }), in: 1...100) { Text("Vitesse") }.labelsHidden() } }
             case .clean(let e, let rooms):
                 let map = home.vacuum?.map.flatMap { VacuumMap($0) }
                 Section {

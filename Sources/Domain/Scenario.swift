@@ -159,7 +159,17 @@ enum Step: Codable, Hashable, Sendable {
         return .object(o)
     }
 
-    func actions(cleanService: String?) -> [JSON] {
+    /// Actions que la version 2 écrit autrement : purificateur en vitesse fine, pièces du robot avec leurs réglages, vannes et tondeuses.
+    var changedInVersion2: Bool {
+        switch self {
+        case .fan(_, let speed, let preset): speed != nil && preset == nil
+        case .clean(_, let rooms): !rooms.isEmpty
+        case .power(let e, _): e.contains { $0.hasPrefix("valve.") || $0.hasPrefix("lawn_mower.") }
+        default: false
+        }
+    }
+
+    func actions(cleanService: String?, fine: [String: FineTarget] = [:]) -> [JSON] {
         switch self {
         case .power(let list, let on):
             return Dictionary(grouping: list) { String($0.prefix { $0 != "." }) }.sorted { $0.key < $1.key }.map { domain, e in
@@ -167,6 +177,8 @@ enum Step: Codable, Hashable, Sendable {
                 case "vacuum": Self.call(on ? "vacuum.start" : "vacuum.return_to_base", e)
                 case "cover": Self.call(on ? "cover.open_cover" : "cover.close_cover", e)
                 case "lock": Self.call(on ? "lock.unlock" : "lock.lock", e)
+                case "valve": Self.call(on ? "valve.open_valve" : "valve.close_valve", e)
+                case "lawn_mower": Self.call(on ? "lawn_mower.start_mowing" : "lawn_mower.dock", e)
                 default: Self.call("\(domain).turn_\(on ? "on" : "off")", e)
                 }
             }
@@ -178,13 +190,18 @@ enum Step: Codable, Hashable, Sendable {
             case nil: break
             }
             return [Self.call("light.turn_on", e, d)]
+        case .fan(let e, let speed?, nil) where fine[e] != nil:
+            // Un pourcentage ferait passer le purificateur dans son mode à trois vitesses.
+            let f = fine[e]!
+            return [Self.call("number.set_value", [f.number], ["value": JSON(f.level(speed))]), Self.call("fan.turn_on", [e], ["preset_mode": .string(f.preset)])]
         case .fan(let e, let speed, let preset):
             var d: [String: JSON] = [:]
             if let preset { d["preset_mode"] = .string(preset) } else if let speed { d["percentage"] = JSON(speed) }
             return [Self.call("fan.turn_on", [e], d)]
         case .clean(let e, let rooms):
             if rooms.isEmpty || cleanService == nil { return [Self.call("vacuum.start", [e])] }
-            return [Self.call(cleanService!, [e], ["segments": .array(rooms.map { JSON($0) })])]
+            // Des listes vides : l'extension prend alors les réglages propres à chaque pièce, tels qu'ils sont le jour du ménage.
+            return [Self.call(cleanService!, [e], ["segments": .array(rooms.map { JSON($0) }), "repeats": [], "suction_level": [], "water_volume": []])]
         case .ambiance(let s): return [Self.call("scene.turn_on", [s], ["transition": 1])]
         case .wait(let m): return [["delay": ["minutes": JSON(m)]]]
         case .message(let t): return [Self.call("persistent_notification.create", [], ["title": "HestiaVestia", "message": .string(t)])]
@@ -218,6 +235,7 @@ struct Scenario: Identifiable, Codable, Hashable, Sendable {
     }
 
     private static let key = "logis_scenario"
+    static let versionKey = "logis_version", version = 2
 
     init?(automation j: JSON) {
         guard let text = j["variables"][Self.key].string, let d = Data(base64Encoded: text),
@@ -246,9 +264,9 @@ struct Scenario: Identifiable, Codable, Hashable, Sendable {
         return nil
     }
 
-    func automationJSON(cleanService: String?, summary: String) throws -> JSON {
-        let start = steps.flatMap { $0.actions(cleanService: cleanService) }
-        let reverse = steps.reversed().compactMap(\.inverse).flatMap { $0.actions(cleanService: cleanService) }
+    func automationJSON(cleanService: String?, fine: [String: FineTarget] = [:], summary: String) throws -> JSON {
+        let start = steps.flatMap { $0.actions(cleanService: cleanService, fine: fine) }
+        let reverse = steps.reversed().compactMap(\.inverse).flatMap { $0.actions(cleanService: cleanService, fine: fine) }
         var trig: [JSON], cond: [JSON] = [], act: [JSON]
         switch mode {
         case .always:
@@ -278,13 +296,13 @@ struct Scenario: Identifiable, Codable, Hashable, Sendable {
         }
         return ["alias": .string(name), "description": .string(summary + " (créé avec HestiaVestia)"), "mode": "restart",
                 "triggers": .array(trig), "conditions": .array(cond), "actions": .array(act),
-                "variables": ["logis_scenario": .string(try JSONEncoder().encode(self).base64EncodedString())]]
+                "variables": ["logis_scenario": .string(try JSONEncoder().encode(self).base64EncodedString()), Self.versionKey: JSON(Self.version)]]
     }
 
     private static func with(_ j: JSON, _ k: String, _ v: JSON) -> JSON { var o = j.object; o[k] = v; return .object(o) }
 
     @MainActor func automation(home: Home) throws -> JSON {
-        try automationJSON(cleanService: home.cleanService, summary: summary(home))
+        try automationJSON(cleanService: home.cleanService, fine: home.fineTargets, summary: summary(home))
     }
 }
 
