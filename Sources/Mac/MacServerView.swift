@@ -20,7 +20,7 @@ struct MacServerView: View {
             if s.step == nil {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Ce Mac devra rester allumé, session ouverte. Logis l'empêche de se mettre en veille et s'ouvre avec la session. Fermer le capot d'un portable l'endort quand même.", systemImage: "powerplug.fill")
-                    if wifi { Label("Ce Mac est en Wi-Fi. Certaines box refusent alors le serveur : l'Ethernet est plus sûr.", systemImage: "wifi.exclamationmark").foregroundStyle(.orange) }
+                    if wifi { Label("Ce Mac est en Wi-Fi : le serveur l'utilisera aussi. Si tu le branches en Ethernet plus tard, il suivra.", systemImage: "wifi") }
                 }.font(.subheadline)
             }
             HStack {

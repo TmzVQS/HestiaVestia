@@ -115,6 +115,8 @@ final class MacServer {
         guard let vm, !vm.isEmpty else { throw ToolError("UTM n'a pas créé la machine.") }
         vmID = vm
         try enter(.start)
+        // La surveillance est peut-être déjà en train de le changer de réseau.
+        while ServerKeeper.shared.moving { try await Task.sleep(for: .seconds(1)) }
         try await plugIn(vm)
         if ["stopped", "paused"].contains(try await Tool.script(Script.status, [vm], limit: 60)) { _ = try await Tool.script(Script.start, [vm]) }
         let ip = try await findAddress(vm)
@@ -126,23 +128,36 @@ final class MacServer {
 
     private static let offline = ToolError("Ce Mac n'est relié à aucune box. Connecte-le au Wi-Fi ou en Ethernet, puis réessaie.")
 
+    /// La carte à utiliser si celle du serveur ne mène plus à la box, sinon rien.
+    func betterCard(_ vm: String) async throws -> Card? {
+        let read = try await Tool.script(Script.network, [vm], limit: 60).split(separator: "\n", omittingEmptySubsequences: false).map(String.init), cards = Self.cards()
+        guard read.count == 2, read[0] == "bridged", !["", "missing value"].contains(read[1]), !cards.contains(where: { $0.name == read[1] }) else { return nil }
+        return cards.first
+    }
+
     /// Remet le serveur sur la bonne carte réseau : l'ancienne peut être débranchée, ou n'avoir jamais mené à la box.
     private func plugIn(_ vm: String) async throws {
-        let read: String
-        // Un réglage illisible n'empêche pas d'essayer : le serveur a peut-être déjà le bon réseau.
-        do { read = try await Tool.script(Script.network, [vm], limit: 60) } catch let e as ToolError where !e.denied { return }
-        let now = read.split(separator: "\n", omittingEmptySubsequences: false).map(String.init), cards = Self.cards()
-        guard let card = cards.first else { throw Self.offline }
-        guard now.count == 2, now[0] == "bridged", !["", "missing value"].contains(now[1]), !cards.contains(where: { $0.name == now[1] }) else { return }
+        guard !Self.cards().isEmpty else { throw Self.offline }
+        guard let card = try await betterCard(vm) else { return }
         note = "Il était branché sur une prise sans box. Logis le passe sur \(card.wifi ? "le Wi-Fi" : "l'Ethernet")…"
-        if try await Tool.script(Script.status, [vm], limit: 60) != "stopped" {
-            // Demande d'extinction normale, jamais forcée : le disque du serveur reste sain.
-            _ = try await Tool.script(Script.stop, [vm], limit: 60)
-            let end = Date().addingTimeInterval(120)
-            while try await Tool.script(Script.status, [vm], limit: 60) != "stopped" {
-                guard Date() < end else { throw ToolError("Le serveur doit s'éteindre pour changer de réseau, et il ne répond pas. Éteins « \(Self.vmName) » dans UTM, puis réessaie.") }
-                try await Task.sleep(for: .seconds(2))
+        try await move(vm, to: card)
+    }
+
+    func move(_ vm: String, to card: Card) async throws {
+        let end = Date().addingTimeInterval(150)
+        var asked = Date.distantPast
+        while try await Tool.script(Script.status, [vm], limit: 60) != "stopped" {
+            guard Date() < end else { throw ToolError("Le serveur doit s'éteindre pour changer de réseau, et il ne répond pas. Éteins « \(Self.vmName) » dans UTM, puis réessaie.") }
+            if Date().timeIntervalSince(asked) > 20 {
+                asked = Date()
+                // Home Assistant OS ignore le bouton d'alimentation d'UTM : on l'éteint proprement de l'intérieur.
+                // Pendant son démarrage il n'écoute pas encore, d'où les nouveaux essais.
+                do { _ = try await Tool.script(Script.powerOff, [vm], limit: 15) } catch let e as ToolError {
+                    if e.denied { throw e }
+                    _ = try? await Tool.script(Script.stop, [vm], limit: 15)
+                }
             }
+            try await Task.sleep(for: .seconds(1))
         }
         _ = try await Tool.script(Script.move, [vm, card.name], limit: 60, stoppable: false)
     }
@@ -169,7 +184,7 @@ final class MacServer {
 
     private func noAddress() -> ToolError {
         let wifi = Self.cards().first?.wifi == true
-        return ToolError("Le serveur tourne, mais ta box ne lui a pas donné d'adresse." + (Self.vpn ? " Un VPN est actif sur ce Mac : coupe-le, puis réessaie." : wifi ? " Ce Mac est en Wi-Fi : branche-le en Ethernet, puis réessaie." : " Redémarre la box, puis réessaie."))
+        return ToolError("Le serveur tourne, mais ta box ne lui a pas donné d'adresse." + (Self.vpn ? " Un VPN est actif sur ce Mac : coupe-le, puis réessaie." : wifi ? " Redémarre la box, puis réessaie. Un Wi-Fi « invité » ou d'hôtel refuse souvent un appareil de plus." : " Redémarre la box, puis réessaie."))
     }
 
     private func waitReady(_ base: URL) async throws {
@@ -313,10 +328,13 @@ final class MacServer {
         static let status = "on run {vmId}\n\(app)\nreturn (status of virtual machine id vmId) as text\nend tell\nend run"
         static let start = "on run {vmId}\n\(app)\nstart virtual machine id vmId\nend tell\nend run"
         static let stop = "on run {vmId}\n\(app)\nstop virtual machine id vmId by request\nend tell\nend run"
+        static let powerOff = "on run {vmId}\n\(app)\nexecute of virtual machine id vmId at \"/bin/systemctl\" with arguments {\"poweroff\"}\nend tell\nend run"
         static let network = """
         on run {vmId}
         \(app)
-        set l to network interfaces of (configuration of virtual machine id vmId)
+        -- En deux temps : UTM refuse de lire un réglage à l'intérieur d'un autre.
+        set c to configuration of virtual machine id vmId
+        set l to network interfaces of c
         if (count of l) is 0 then return ""
         set n to item 1 of l
         return ((mode of n) as text) & linefeed & (host interface of n)
@@ -358,6 +376,8 @@ final class ServerKeeper {
     private(set) var state = State.unknown
     @ObservationIgnored private var awake: NSObjectProtocol?
     @ObservationIgnored private var loop: Task<Void, Never>?
+    @ObservationIgnored private var unplugged = 0
+    @ObservationIgnored private(set) var moving = false
 
     var enabled: Bool {
         get { UserDefaults.standard.object(forKey: "server.keep") as? Bool ?? true }
@@ -387,8 +407,20 @@ final class ServerKeeper {
         do {
             try await MacServer.wakeUTM()
             let s = try await Tool.script(MacServer.Script.status, [vm], limit: 60)
-            if s == "stopped" { state = .starting; _ = try await Tool.script(MacServer.Script.start, [vm]); state = .running } else if s == "started" { state = .running } else { state = .starting }
+            if s == "stopped" { state = .starting; _ = try await Tool.script(MacServer.Script.start, [vm]); state = .running } else if s == "started" { try await followNetwork(vm) } else { state = .starting }
         } catch { state = .failed(error.localizedDescription) }
+    }
+
+    /// Le Mac est passé de l'Ethernet au Wi-Fi, ou l'inverse : le serveur suit, après deux vérifications de suite.
+    private func followNetwork(_ vm: String) async throws {
+        guard let card = try? await MacServer.shared.betterCard(vm) else { unplugged = 0; state = .running; return }
+        unplugged += 1
+        guard unplugged >= 2, !MacServer.shared.isRunning else { return }
+        unplugged = 0; state = .starting; moving = true
+        defer { moving = false }
+        try await MacServer.shared.move(vm, to: card)
+        _ = try await Tool.script(MacServer.Script.start, [vm])
+        state = .running
     }
 }
 #endif

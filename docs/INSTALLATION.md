@@ -14,7 +14,7 @@ Home Assistant doit rester allumé en permanence : c'est lui qui lance les scén
 
 - Le Mac doit rester allumé, avec la session ouverte. Logis l'empêche de se mettre en veille, relance le serveur s'il s'arrête et s'ouvre avec la session.
 - Fermer le capot d'un portable l'endort : un Mac fixe convient mieux.
-- Branche le Mac en Ethernet si tu peux. Certaines box refusent une machine virtuelle en Wi-Fi.
+- Le Wi-Fi suffit, même avec un VPN actif. Évite seulement les réseaux « invités », qui refusent souvent une machine virtuelle. Si tu branches le Mac en Ethernet plus tard, le serveur suit tout seul.
 - Après une coupure de courant, il faut rouvrir la session du Mac.
 
 **Sur un boîtier dédié** : c'est le plus fiable. Voir [les choix possibles](https://www.home-assistant.io/installation/). Branche-le, puis ouvre Logis : elle le trouve et crée ton compte.
@@ -85,7 +85,7 @@ Il faut un capteur de présence par pièce, de préférence à ondes millimétri
 ## En cas de souci
 
 - **Logis ne peut pas piloter UTM** : Réglages Système › Confidentialité et sécurité › Automatisation › Logis, puis active UTM.
-- **Le serveur n'obtient pas d'adresse** : branche le Mac en Ethernet, puis « Réessayer ». Logis reprend où elle en était.
+- **Le serveur n'obtient pas d'adresse** : redémarre la box, coupe le VPN s'il y en a un, puis « Réessayer ». Logis reprend où elle en était.
 - **Serveur introuvable** : vérifie que l'appareil est sur le même Wi-Fi et que Logis a accès au réseau local (Confidentialité et sécurité › Réseau local).
 - **Ampoule « indisponible »** : son adresse IP a changé, ou « Contrôle LAN » est désactivé.
 - **Le départ n'éteint rien** : coupe le Wi-Fi de l'iPhone et ouvre Logis. Si elle ne se connecte pas, vérifie que Tailscale est actif.
