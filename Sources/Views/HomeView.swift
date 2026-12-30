@@ -47,11 +47,11 @@ private struct InsightsCard: View {
         let all = home.insights
         if !all.isEmpty {
             VStack(spacing: 0) {
-                ForEach(Array((allInsights ? all : Array(all.prefix(2))).enumerated()), id: \.element.id) { i, x in
+                ForEach(Array((allInsights || all.count <= 3 ? all : Array(all.prefix(2))).enumerated()), id: \.element.id) { i, x in
                     if i > 0 { Divider().padding(.leading, 56) }
                     InsightRow(insight: x)
                 }
-                if all.count > 2 {
+                if all.count > 3 {
                     Divider()
                     Button(allInsights ? "Réduire" : "Voir les \(all.count - 2) autres") { withAnimation(.snappy) { allInsights.toggle() } }
                         .buttonStyle(.plain).font(.subheadline.weight(.medium)).foregroundStyle(.tint).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
