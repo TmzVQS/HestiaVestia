@@ -68,6 +68,8 @@ struct MacServerSection: View {
                 if case .failed(let e) = k.state { Text(e).font(.footnote).foregroundStyle(.orange) }
                 Toggle("Garder le serveur en marche", isOn: $keep).onChange(of: keep) { _, v in k.enabled = v }
                 Toggle("Ouvrir Logis avec la session", isOn: $atLogin).onChange(of: atLogin) { _, v in k.openAtLogin = v; atLogin = k.openAtLogin }
+            
+                NavigationLink("Changer de serveur") { MoveView() }
             } header: { Text("Serveur sur ce Mac") } footer: { Text("Logis relance le serveur s'il s'arrête et empêche le Mac de se mettre en veille. Pour l'arrêter vraiment, désactive d'abord ce réglage, puis éteins-le dans UTM.") }
         }
     }

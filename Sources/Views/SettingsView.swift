@@ -23,6 +23,8 @@ struct SettingsView: View {
                     }
                 }
                 NavigationLink { UpdatesView() } label: { LabeledContent("Mises à jour") { let n = home.updates.count; Text(n == 0 ? "À jour" : "\(n)") } }
+                if home.isAdmin { NavigationLink("Sauvegardes") { BackupsView() } }
+                if home.isAdmin, !home.isDemo { NavigationLink("Personnes") { PeopleView() } }
                 if !home.isDemo { NavigationLink("Mise en route") { SetupList() } }
                 if case .online(_, let v) = home.status, Self.isOld(v) {
                     Label("Cette version de Home Assistant contient une faille critique. Mets-le à jour en 2026.12.2 ou plus récent.", systemImage: "exclamationmark.shield.fill").font(.subheadline).foregroundStyle(.red)
@@ -41,6 +43,7 @@ struct SettingsView: View {
             #if os(macOS)
             MacServerSection()
             #endif
+            if !home.isDemo { AlertsSection() }
             LocationSection()
             TariffSection()
             AppUpdateSection()

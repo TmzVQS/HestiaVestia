@@ -18,6 +18,8 @@ final class Home {
     private(set) var config = JSON.null
     private(set) var notices: [Notice] = []
     private(set) var hasCleanService = false
+    /// Vrai quand aucune sauvegarde récente ne protège la maison. Vérifié à chaque connexion.
+    var needsBackup = false
     var toast: Toast?
     var prefs = Prefs() { didSet { if prefs != oldValue && prefsReady { savePrefs() } } }
     @ObservationIgnored private var prefsReady = false
@@ -93,6 +95,7 @@ final class Home {
             _ = await (changes, messages, settings, general)
             hasCleanService = (await services?["dreame_vacuum"]["vacuum_clean_segment"].isNull) == false
             Presence.shared.connected(self)
+            if isAdmin, !isDemo, components.contains("backup"), let b = try? await backups() { note(b) }
             await energy.refresh(self)
         } catch { show(error) }
     }
@@ -195,7 +198,8 @@ final class Home {
     func area(_ id: String?) -> Area? { areas.first { $0.id == id } }
     func devices(in area: String?) -> [Device] { devices.filter { d in area == nil ? self.area(d.areaID) == nil : d.areaID == area } }
     var controllable: [Device] { devices.filter { $0.primary.canToggle } }
-    var me: Entity? { persons.first { $0["user_id"].string == userID } ?? persons.first }
+    /// La personne qui utilise l'app. À plusieurs, ne jamais prendre quelqu'un d'autre à sa place.
+    var me: Entity? { persons.first { $0["user_id"].string == userID } ?? (persons.count == 1 && persons[0]["user_id"].string == nil ? persons[0] : nil) }
     var weather: Entity? { entities.values.filter { $0.domain == "weather" && $0.isKnown }.min { $0.id < $1.id } }
     /// Capteurs capables de dire si quelqu'un est dans une pièce.
     func occupancy(in area: String?) -> [Entity] {
@@ -228,6 +232,8 @@ final class Home {
         case "vacuum": call(e, on ? "start" : "return_to_base", expect: on ? "cleaning" : "returning")
         case "cover": call(e, on ? "open_cover" : "close_cover", expect: on ? "opening" : "closing")
         case "lock": call(e, on ? "unlock" : "lock", expect: on ? "unlocking" : "locking")
+        case "valve": call(e, on ? "open_valve" : "close_valve", expect: on ? "opening" : "closing")
+        case "lawn_mower": call(e, on ? "start_mowing" : "dock", expect: on ? "mowing" : "returning")
         case "climate", "media_player": call(e, on ? "turn_on" : "turn_off")
         default: call(e, on ? "turn_on" : "turn_off", expect: on ? "on" : "off")
         }

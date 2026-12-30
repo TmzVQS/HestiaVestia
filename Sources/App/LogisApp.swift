@@ -1,9 +1,15 @@
 import SwiftUI
 
-enum Tab: String, Hashable { case home, plan, scenarios, energy, air }
+enum Tab: Hashable {
+    case home, plan, scenarios, energy, air, room(String)
+    init?(name: String) {
+        switch name { case "home": self = .home; case "plan": self = .plan; case "scenarios": self = .scenarios; case "energy": self = .energy; case "air": self = .air
+        default: if name.hasPrefix("room.") { self = .room(String(name.dropFirst(5))) } else { return nil } }
+    }
+}
 enum Route: Hashable { case device(String), sensor(String) }
 enum Sheet: Identifiable {
-    case settings, addDevice, rooms, setup, updates, scenario(Scenario, new: Bool), templates
+    case settings, addDevice, rooms, setup, updates, care, backups, people, scenario(Scenario, new: Bool), templates
     var id: String {
         switch self {
         case .settings: "settings"
@@ -11,6 +17,9 @@ enum Sheet: Identifiable {
         case .rooms: "rooms"
         case .setup: "setup"
         case .updates: "updates"
+        case .care: "care"
+        case .backups: "backups"
+        case .people: "people"
         case .templates: "templates"
         case .scenario(let s, _): s.id
         }
@@ -116,7 +125,7 @@ final class Session {
 
     func signOut() {
         if home?.isDemo == true { UserDefaults.standard.set(false, forKey: "demo") } else {
-            if let c = credentials { Task { for u in c.urls { await HALogin.revoke(c, base: u) } } }
+            if let c = credentials { Task { if c.longLivedToken != nil { await Pairing.forget(c) } else { for u in c.urls { await HALogin.revoke(c, base: u) } } } }
             Vault.save(Credentials?.none, "session")
             EnergyStore.erase()
             Presence.shared.disable()
@@ -135,7 +144,12 @@ struct LogisApp: App {
     @NSApplicationDelegateAdaptor(MacDelegate.self) private var mac
     #endif
 
-    init() { Presence.shared.launch() }
+    init() {
+        Presence.shared.launch()
+        #if os(iOS)
+        Alerts.register()
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup(id: "main") {
@@ -145,10 +159,11 @@ struct LogisApp: App {
             .environment(session)
             .environment(\.locale, Labels.fr)
             #if os(macOS)
-            .frame(minWidth: 720, minHeight: 520)
+            .frame(minWidth: 760, minHeight: 540)
             #endif
         }
         .onChange(of: phase) { _, p in
+            if p == .background { Alerts.shared.schedule() }
             guard p == .active, let h = session.home else { return }
             Task { await h.backend.wake(); await h.energy.refresh(h) }
         }
@@ -163,7 +178,7 @@ struct LogisApp: App {
 
         #if os(macOS)
         Settings {
-            if let h = session.home { NavigationStack { SettingsView() }.environment(h).environment(session).environment(\.locale, Labels.fr).frame(width: 540, height: 620) }
+            if let h = session.home { NavigationStack { SettingsView() }.environment(h).environment(session).environment(\.locale, Labels.fr).frame(width: 560, height: 680) }
         }
         MenuBarExtra("Logis", systemImage: "house.fill") {
             if let h = session.home { MenuBarPanel().environment(h).environment(\.locale, Labels.fr) } else { SignedOutPanel() }
@@ -178,6 +193,11 @@ struct RootView: View {
     @Environment(Session.self) private var session
     @State private var nav = Nav()
     @Environment(\.accessibilityReduceMotion) private var still
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var width
+    #else
+    private let width: UserInterfaceSizeClass? = .regular
+    #endif
 
     var body: some View {
         @Bindable var nav = nav
@@ -187,6 +207,15 @@ struct RootView: View {
             SwiftUI.Tab("Scénarios", systemImage: "wand.and.stars", value: Tab.scenarios) { stack(.scenarios) { ScenariosView() } }
             SwiftUI.Tab("Énergie", systemImage: "bolt.fill", value: Tab.energy) { stack(.energy) { EnergyView() } }
             SwiftUI.Tab("Air", systemImage: "aqi.medium", value: Tab.air) { stack(.air) { AirView() } }
+            // Dans la barre latérale du Mac et de l'iPad ; sur iPhone, les pièces sont déjà à l'accueil.
+            if width != .compact {
+                TabSection("Pièces") {
+                    ForEach(home.areas.filter { !home.devices(in: $0.id).isEmpty }) { a in
+                        SwiftUI.Tab(a.name, systemImage: RoomSymbol.of(a.name), value: Tab.room(a.id)) { stack(.room(a.id)) { RoomView(id: a.id) } }
+                    }
+                }
+                .defaultVisibility(.hidden, for: .tabBar)
+            }
         }
         .tabViewStyle(.sidebarAdaptable)
         .overlay {
@@ -200,12 +229,18 @@ struct RootView: View {
             }
         }
         .animation(still ? nil : .snappy, value: home.toast)
+        // Fenêtre rétrécie ou pièce supprimée : l'onglet ouvert n'existe plus.
+        .onChange(of: width) { _, w in if w == .compact, case .room = nav.tab { nav.tab = .home } }
+        .onChange(of: home.areas) { if case .room(let id) = nav.tab, home.area(id) == nil { nav.tab = .home } }
         .sheet(item: $nav.sheet) { s in
             Group {
                 switch s {
                 case .settings: NavigationStack { SettingsView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { nav.sheet = nil } } } }
                 case .setup: SetupView()
                 case .updates: NavigationStack { UpdatesView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { nav.sheet = nil } } } }.sheetSize()
+                case .care: CareView()
+                case .backups: NavigationStack { BackupsView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { nav.sheet = nil } } } }.sheetSize()
+                case .people: NavigationStack { PeopleView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { nav.sheet = nil } } } }.sheetSize()
                 case .addDevice: AddDeviceView()
                 case .rooms: RoomsView()
                 case .templates: TemplatesView()
@@ -220,6 +255,10 @@ struct RootView: View {
         .onChange(of: home.prefs.remoteURL) { _, u in if let u, !home.isDemo { session.adopt(remote: u) } }
         .task(id: home.loaded) {
             guard home.loaded, !home.isDemo else { return }
+            Alerts.shared.follow(home)
+            #if os(macOS)
+            BackupCopies.shared.follow(home)
+            #endif
             await AppVersion.shared.check()
             if home.needsBasics, session.isNewServer { do { try await home.applyBasics() } catch { home.show(error) } }
             if session.showSetup { session.showSetup = false; nav.sheet = .setup }
@@ -235,7 +274,7 @@ struct RootView: View {
         let d = UserDefaults.standard
         while !home.loaded { try? await Task.sleep(for: .milliseconds(50)) }
         try? await Task.sleep(for: .milliseconds(500))
-        if let t = d.string(forKey: "tab").flatMap(Tab.init) { nav.tab = t }
+        if let t = d.string(forKey: "tab").flatMap(Tab.init(name:)) { nav.tab = t }
         if let id = d.string(forKey: "device"), let v = home.device(id) { nav.open(v) }
         if d.bool(forKey: "presence"), !Presence.shared.isEnabled { home.perform { try await Presence.shared.enable(home) } }
         switch d.string(forKey: "sheet") {
@@ -244,10 +283,24 @@ struct RootView: View {
         case "rooms": nav.sheet = .rooms
         case "setup": nav.sheet = .setup
         case "updates": nav.sheet = .updates
+        case "care": nav.sheet = .care
+        case "backups": nav.sheet = .backups
+        case "people": nav.sheet = .people
         case "templates": nav.sheet = .templates
         case "scenario": nav.sheet = home.scenarios.last.map { .scenario($0, new: false) }
         default: break
         }
+        #if os(macOS)
+        // Écran verrouillé : la fenêtre se dessine elle-même dans un fichier (`-photo chemin.png`).
+        guard let path = d.string(forKey: "photo") else { return }
+        try? await Task.sleep(for: .seconds(3))
+        guard let w = NSApp.windows.filter({ $0.isVisible && $0.canBecomeMain }).max(by: { $0.frame.width < $1.frame.width }) else { return }
+        for (i, x) in ([w] + w.sheets).enumerated() {
+            guard let v = x.contentView?.superview, let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
+            v.cacheDisplay(in: v.bounds, to: r)
+            try? r.representation(using: .png, properties: [:])?.write(to: URL(filePath: i == 0 ? path : path + ".feuille.png"))
+        }
+        #endif
     }
     #endif
 

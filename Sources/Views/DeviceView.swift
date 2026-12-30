@@ -21,6 +21,13 @@ struct DeviceView: View {
                         case .purifier: PurifierControls(device: d)
                         case .fan: FanControls(device: d)
                         case .vacuum: VacuumControls(device: d)
+                        case .climate: ClimateControls(device: d)
+                        case .cover, .valve: CoverControls(device: d)
+                        case .media: MediaControls(device: d)
+                        case .humidifier: HumidifierControls(device: d)
+                        case .mower: MowerControls(device: d)
+                        case .alarm: AlarmControls(device: d)
+                        case .camera: CameraControls(device: d)
                         default: PlainControls(device: d)
                         }
                     }
@@ -31,7 +38,7 @@ struct DeviceView: View {
                 }
                 .padding(.horizontal).padding(.bottom, 30).column(720)
             }
-            .background(Color.canvas)
+            .page()
             .navigationTitle(d.name).inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -235,7 +242,7 @@ private struct PurifierControls: View {
         .card()
         let extra = [device.temperature, device.humidity].compactMap { $0 }.filter(\.isKnown)
         if !extra.isEmpty { HStack(spacing: 12) { ForEach(extra) { MeasureCard(entity: $0, device: device) } } }
-        Consumables(device: device)
+        CareCard(device: device)
     }
 }
 
@@ -248,8 +255,7 @@ struct MeasureCard: View {
                 Label(device.label(entity), systemImage: SensorSymbol.of(entity)).font(.footnote.weight(.medium)).foregroundStyle(.secondary).lineLimit(1)
                 Text(Labels.state(entity)).font(.system(.title2, design: .rounded).weight(.semibold)).monospacedDigit()
                 if let v = entity.number {
-                    let g = entity.deviceClass == "humidity" ? AirQuality.humidity(v) : AirQuality.temperature(v)
-                    Text(g.label).font(.footnote).foregroundStyle(g.level.color)
+                    if let g = AirQuality.grade(entity, v) { Text(g.label).font(.footnote).foregroundStyle(g.level.color) }
                 }
             }
             .card(20, padding: 14)
@@ -338,6 +344,8 @@ private struct VacuumControls: View {
                 if e.robotCan(.locate) { action("Le trouver", "speaker.wave.2.fill") { home.call(e, "locate"); home.say("Le robot va sonner.") } }
             }
             let speeds = e["fan_speed_list"].strings
+            if speeds.isEmpty, let m = device.xiaomi("cleaning_mode") { OptionChips(title: "Aspiration", entity: m, tint: .robot) }
+            if let m = device.xiaomi("mop_mode") { OptionChips(title: "Eau de la serpillière", entity: m, tint: .breeze) }
             if !speeds.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Aspiration").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
@@ -348,60 +356,9 @@ private struct VacuumControls: View {
             }
         }
         .card()
-        Consumables(device: device)
+        CareCard(device: device)
     }
-    @ViewBuilder private func action(_ t: String, _ s: String, prominent: Bool = false, _ go: @escaping () -> Void) -> some View {
-        let b = Button { Haptic.tap(); go() } label: {
-            VStack(spacing: 4) { Image(systemName: s); Text(t).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity, minHeight: 46)
-        }
-        if prominent { b.buttonStyle(.borderedProminent).tint(.robot) } else { b.buttonStyle(.bordered) }
-    }
-}
-
-private struct Consumables: View {
-    let device: Device
-    var body: some View {
-        let list = device.consumables.filter { $0.number != nil }.sorted { $0.number! < $1.number! }
-        if !list.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Entretien").font(.headline)
-                ForEach(list) { c in
-                    let v = c.number!, col: Color = v <= 5 ? .red : v <= 15 ? .orange : .green
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack { Text(device.label(c)).font(.subheadline); Spacer(); Text("\(Int(v)) %").font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(v <= 15 ? col : .primary) }
-                        ProgressView(value: min(max(v, 0), 100), total: 100).tint(col)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .card()
-        }
-    }
-}
-
-private struct PlainControls: View {
-    @Environment(Home.self) private var home
-    let device: Device
-    private var e: Entity { device.primary }
-    var body: some View {
-        HStack(spacing: 18) {
-            if e.canToggle { PowerButton(entity: e, tint: device.kind.tint) } else {
-                Image(systemName: device.kind.symbol).font(.title).foregroundStyle(e.isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary)).frame(width: 60, height: 60).background(e.isOn ? AnyShapeStyle(Color.green.gradient) : AnyShapeStyle(.quaternary), in: .circle)
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(Labels.state(e)).font(.title2.weight(.semibold))
-                Text(e.changed, format: .relative(presentation: .named).locale(Labels.fr)).font(.subheadline).foregroundStyle(.secondary)
-            }
-            Spacer()
-        }
-        .card()
-        if e.domain == "climate", let t = e["temperature"].double {
-            Stepper(value: Binding(get: { t }, set: { v in home.call(e, "set_temperature", ["temperature": JSON(v)], expect: nil, ["temperature": JSON(v)]) }), in: (e["min_temp"].double ?? 5)...(e["max_temp"].double ?? 35), step: e["target_temp_step"].double ?? 0.5) {
-                Text("Consigne : \(Labels.value(t, "°C"))").font(.headline)
-            }
-            .card()
-        }
-    }
+    private func action(_ t: String, _ s: String, prominent: Bool = false, _ go: @escaping () -> Void) -> some View { ActionButton(t, s, prominent: prominent, tint: .robot, go: go) }
 }
 
 // MARK: Sections communes
@@ -505,27 +462,42 @@ extension View {
     }
 }
 
-/// Tout ce que l'appareil sait faire d'autre : réglages et mesures, sans rien cacher.
+/// Tout ce que l'appareil sait faire d'autre : l'utile d'abord, le reste derrière « Avancé ».
 private struct EntityList: View {
     let device: Device
+    @State private var advanced = false
+    private static let quick: Set<String> = ["cleaning_mode", "mop_mode"]
     var body: some View {
         let shown = Set(device.consumables.map(\.id) + [device.primary.id])
-        let rest = device.entities.filter { !shown.contains($0.id) && $0.domain != "camera" }
-        let controls = rest.filter { !["sensor", "binary_sensor"].contains($0.domain) }
-        let sensors = rest.filter { ["sensor", "binary_sensor"].contains($0.domain) && $0.state != "unknown" }
-        if !sensors.isEmpty { group("Mesures", sensors) }
-        if !controls.isEmpty { group("Réglages de l'appareil", controls) }
+        let rest = device.entities.filter { !shown.contains($0.id) && $0.domain != "camera" }.map { ($0, device.place($0)) }
+        // Une mesure ou un réglage que l'appareil ne remplit pas n'apprend rien.
+        let measures = rest.filter { $0.1 == .measure && $0.0.isKnown }.map(\.0)
+        let settings = rest.filter { $0.1 == .setting && ($0.0.isKnown || $0.0.domain == "button") && !Self.quick.contains(Catalog.key($0.0.id) ?? "") }.map(\.0)
+        let more = rest.filter { $0.1 == .advanced && $0.0.isKnown }.map(\.0)
+        if !measures.isEmpty { group("Mesures", measures) }
+        if !settings.isEmpty { group("Réglages de l'appareil", settings) }
+        if !more.isEmpty {
+            DisclosureGroup(isExpanded: $advanced) {
+                if advanced { rows(more).padding(.top, 8) }
+            } label: { Text("Avancé").font(.headline).frame(minHeight: 28) }
+            .card()
+        }
         if !device.model.isEmpty { Text([device.maker, device.model].filter { !$0.isEmpty }.joined(separator: " · ")).font(.footnote).foregroundStyle(.tertiary).textSelection(.enabled).frame(maxWidth: .infinity) }
     }
     private func group(_ t: String, _ list: [Entity]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(t).font(.headline).padding(.bottom, 6)
+            rows(list)
+        }
+        .card()
+    }
+    private func rows(_ list: [Entity]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, e in
                 if i > 0 { Divider() }
                 EntityRow(entity: e, label: device.label(e))
             }
         }
-        .card()
     }
 }
 
@@ -543,6 +515,12 @@ struct EntityRow: View {
                 } else { HStack { title; Spacer(); value } }
             case "switch", "light", "fan", "input_boolean", "siren", "humidifier":
                 Toggle(isOn: Binding(get: { e.isOn }, set: { home.set(e, on: $0) })) { title }
+            case "select" where Set(e["options"].strings.map { $0.lowercased() }) == ["open", "close"]:
+                // Xiaomi écrit « Open » et « Close » pour un simple interrupteur.
+                Toggle(isOn: Binding(get: { e.state.lowercased() == "open" }, set: { v in
+                    if let o = e["options"].strings.first(where: { $0.lowercased() == (v ? "open" : "close") }) { home.call(e, "select_option", ["option": .string(o)], expect: o) }
+                })) { title }
+            case "text" where TimeRow.minutes(e.state) != nil, "time": TimeRow(entity: e, label: label)
             case "select", "input_select":
                 Picker(selection: Binding(get: { e.state }, set: { home.call(e, "select_option", ["option": .string($0)], expect: $0) })) {
                     if !e["options"].strings.contains(e.state) { Text(Labels.word(e.state)).tag(e.state) }
@@ -571,7 +549,7 @@ private struct NumberRow: View {
     var body: some View {
         let lo = entity["min"].double ?? 0, hi = max(lo + 1, entity["max"].double ?? 100), step = max(0.001, entity["step"].double ?? 1)
         VStack(alignment: .leading, spacing: 4) {
-            HStack { Text(label).font(.subheadline); Spacer(); Text(Labels.value(v, entity.unit)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary) }
+            HStack { Text(label).font(.subheadline); Spacer(); Text(Labels.value(v, entity.unit.isEmpty ? Catalog.entry(entity)?.unit ?? "" : entity.unit)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary) }
             Slider(value: $v, in: lo...hi) { Text(label) } onEditingChanged: { on in
                 editing = on
                 if !on { v = min(hi, max(lo, lo + ((v - lo) / step).rounded() * step)); home.call(entity, "set_value", ["value": JSON(v)], expect: String(v)) }
@@ -580,6 +558,25 @@ private struct NumberRow: View {
         .padding(.vertical, 6)
         .onAppear { v = min(hi, max(lo, entity.number ?? lo)) }
         .onChange(of: entity.state) { if !editing { v = min(hi, max(lo, entity.number ?? lo)) } }
+    }
+}
+
+/// Une heure de début ou de fin, que l'appareil garde sous forme de texte.
+private struct TimeRow: View {
+    @Environment(Home.self) private var home
+    let entity: Entity
+    let label: String
+    static func minutes(_ s: String) -> Int? {
+        let p = s.split(separator: ":").compactMap { Int($0) }
+        return p.count >= 2 && (0..<24).contains(p[0]) && (0..<60).contains(p[1]) ? p[0] * 60 + p[1] : nil
+    }
+    var body: some View {
+        let day = Calendar.current.startOfDay(for: Date())
+        DatePicker(selection: Binding(get: { day.addingTimeInterval(Double(Self.minutes(entity.state) ?? 0) * 60) }, set: { d in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+            let t = String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0) + (entity.domain == "time" ? ":00" : "")
+            home.call(entity, "set_value", [entity.domain == "time" ? "time" : "value": .string(t)], expect: t)
+        }), displayedComponents: .hourAndMinute) { Text(label).font(.subheadline) }
     }
 }
 

@@ -5,6 +5,8 @@ struct AccountSection: View {
     @Environment(Home.self) private var home
     @State private var account: Home.Account?
     @State private var changing = false
+    @State private var pairing = false
+    @Environment(Session.self) private var session
 
     var body: some View {
         Section {
@@ -12,8 +14,15 @@ struct AccountSection: View {
                 LabeledContent("Identifiant") { Text(a.username).textSelection(.enabled) }
                 if a.isOwner { Button("Changer le mot de passe") { changing = true } }
             } else { LabeledContent("Identifiant", value: "…") }
-        } header: { Text("Ton compte") } footer: { Text("C'est lui qu'il faut sur ton iPhone et tes autres appareils.") }
+            Button("Connecter un appareil", systemImage: "qrcode") { pairing = true }.disabled(!home.status.isOnline)
+            NavigationLink("Appareils connectés") { SessionsView() }
+        } header: { Text("Ton compte") } footer: { Text("Pour un nouvel iPhone ou iPad, le plus simple est le QR code : rien à taper.") }
         .task { account = try? await home.account() }
+        .sheet(isPresented: $pairing) {
+            if let c = session.credentials {
+                PairingView(title: "Connecter un appareil", explain: "Sur l'iPhone ou l'iPad : ouvre Logis, touche « Scanner le code », puis vise ce carré.", backend: home.backend, local: c.localURL, remote: c.remoteURL ?? home.prefs.remoteURL)
+            }
+        }
         .sheet(isPresented: $changing) { if let account { PasswordView(account: account) } }
     }
 }

@@ -79,7 +79,9 @@ final class Entity: Identifiable {
         guard isKnown else { return false }
         return switch domain {
         case "vacuum": ["cleaning", "returning"].contains(state)
-        case "cover": state != "closed"
+        case "cover", "valve": state != "closed"
+        case "lawn_mower": ["mowing", "returning"].contains(state)
+        case "alarm_control_panel": state != "disarmed"
         case "lock": state == "unlocked"
         case "climate", "water_heater": state != "off"
         case "media_player": !["off", "standby", "idle"].contains(state)
@@ -87,7 +89,7 @@ final class Entity: Identifiable {
         }
     }
 
-    static let toggles: Set<String> = ["light", "switch", "fan", "input_boolean", "humidifier", "cover", "climate", "media_player", "siren", "vacuum", "lock"]
+    static let toggles: Set<String> = ["light", "switch", "fan", "input_boolean", "humidifier", "cover", "climate", "media_player", "siren", "vacuum", "lock", "valve", "lawn_mower"]
     var canToggle: Bool { Self.toggles.contains(domain) }
     /// Ce que l'intégration du robot accepte (`VacuumEntityFeature`). Toutes ne connaissent pas la pause.
     enum RobotAction: Int { case pause = 4, stop = 8, locate = 512 }
@@ -103,7 +105,7 @@ struct Area: Identifiable, Hashable, Sendable { let id: String; var name: String
 struct DeviceInfo: Hashable, Sendable { let id: String; var name: String; var maker: String; var model: String; var areaID: String? }
 
 enum DeviceKind: String, Codable, CaseIterable, Sendable {
-    case light, purifier, fan, vacuum, outlet, climate, cover, lock, media, camera, sensor, other
+    case light, purifier, fan, vacuum, outlet, climate, cover, lock, media, camera, sensor, other, mower, valve, alarm, humidifier
 
     var symbol: String {
         switch self {
@@ -117,6 +119,10 @@ enum DeviceKind: String, Codable, CaseIterable, Sendable {
         case .lock: "lock.fill"
         case .media: "hifispeaker.fill"
         case .camera: "web.camera.fill"
+        case .mower: "leaf.fill"
+        case .valve: "spigot.fill"
+        case .alarm: "shield.fill"
+        case .humidifier: "humidifier.fill"
         case .sensor: "sensor.fill"
         case .other: "square.grid.2x2.fill"
         }
@@ -133,6 +139,10 @@ enum DeviceKind: String, Codable, CaseIterable, Sendable {
         case .lock: "Serrures"
         case .media: "Son et image"
         case .camera: "Caméras"
+        case .mower: "Tondeuses"
+        case .valve: "Arrivées d'eau"
+        case .alarm: "Alarmes"
+        case .humidifier: "Humidificateurs"
         case .sensor: "Capteurs"
         case .other: "Autres"
         }
@@ -171,13 +181,17 @@ struct Device: Identifiable {
     /// Pièces d'usure : filtre, brosses, serpillière… en pourcentage restant.
     var consumables: [Entity] {
         entities.filter { e in
-            e.domain == "sensor" && e.unit == "%" && e.deviceClass != "battery" && e.deviceClass != "humidity" &&
+            if let x = Catalog.entry(e) { return x.place == .care }
+            return e.domain == "sensor" && e.unit == "%" && e.deviceClass != "battery" && e.deviceClass != "humidity" &&
             ["filter", "brush", "mop", "sensor_dirty", "life", "filtre", "brosse"].contains { e.id.contains($0) }
         }
     }
 
-    /// Nom court d'une entité, sans répéter celui de l'appareil.
-    func label(_ e: Entity) -> String {
+    /// Nom court et français d'une entité.
+    func label(_ e: Entity) -> String { Catalog.name(e, label: rawLabel(e)) }
+    func place(_ e: Entity) -> Catalog.Place { Catalog.place(e, label: rawLabel(e)) }
+    /// Son nom dans Home Assistant, sans répéter celui de l'appareil.
+    func rawLabel(_ e: Entity) -> String {
         let n = e.friendlyName
         guard n.count > name.count, n.lowercased().hasPrefix(name.lowercased()) else { return n }
         let rest = n.dropFirst(name.count).trimmingCharacters(in: CharacterSet(charactersIn: " -:·"))
@@ -187,7 +201,11 @@ struct Device: Identifiable {
     static func kind(of e: Entity, among all: [Entity]) -> DeviceKind {
         switch e.domain {
         case "light": .light
-        case "fan", "humidifier":
+        case "humidifier": .humidifier
+        case "lawn_mower": .mower
+        case "valve": .valve
+        case "alarm_control_panel": .alarm
+        case "fan":
             all.contains { $0.deviceClass == "pm25" || $0.deviceClass == "aqi" } || ["purif", "airp"].contains { e.id.contains($0) } ? .purifier : .fan
         case "vacuum": .vacuum
         case "switch", "input_boolean", "siren": .outlet
@@ -201,8 +219,8 @@ struct Device: Identifiable {
         }
     }
 
-    private static let order = ["vacuum", "climate", "water_heater", "fan", "humidifier", "light", "cover", "lock", "media_player", "switch",
-                                "input_boolean", "siren", "camera", "binary_sensor", "sensor", "select", "number", "button", "input_number", "input_select"]
+    private static let order = ["vacuum", "lawn_mower", "alarm_control_panel", "climate", "water_heater", "fan", "humidifier", "light", "cover", "valve", "lock", "media_player", "switch",
+                                "input_boolean", "siren", "camera", "binary_sensor", "sensor", "select", "number", "button", "input_number", "input_select", "text", "time", "event"]
     /// Ce que Home Assistant crée pour lui-même et qui n'est pas un objet de la maison.
     private static let ignoredPlatforms: Set<String> = ["sun", "backup", "hassio", "person", "zone", "mobile_app", "google_translate", "met", "conversation", "shopping_list", "hacs", "automation", "script", "homeassistant", "cloud", "radio_browser", "go2rtc", "analytics", "powercalc_internal"]
 

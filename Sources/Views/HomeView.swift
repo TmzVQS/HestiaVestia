@@ -19,8 +19,7 @@ struct HomeView: View {
             .padding(.horizontal).padding(.bottom, 30)
             .column()
         }
-        .background { Sky().ignoresSafeArea() }
-        .background(Color.canvas)
+        .page()
         .navigationTitle(home.config["location_name"].string ?? "Maison")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -119,7 +118,7 @@ private struct RoomSwitch: View {
 }
 
 /// Fond discret qui suit l'heure du jour.
-private struct Sky: View {
+struct Sky: View {
     var body: some View {
         TimelineView(.everyMinute) { t in
             let h = Calendar.current.component(.hour, from: t.date)

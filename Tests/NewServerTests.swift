@@ -88,4 +88,35 @@ final class NewServerTests: XCTestCase {
         await h.refreshConfig(); XCTAssertEqual(h.config["version"].string, target)
         let b = try await h.backend.send("backup/info"); XCTAssertFalse(b["backups"].array.isEmpty, "la sauvegarde doit exister")
     }
+
+    /// Sauvegarde complète d'un Home Assistant OS. LOGIS_FILE : où la garder pour l'essai suivant.
+    @MainActor func test6BacksUp() async throws {
+        let (h, _) = try await signIn()
+        print("étape : connecté")
+        if !h.areas.contains(where: { $0.name == "Pièce déménagée" }) { _ = try await h.createArea("Pièce déménagée") }; try await Task.sleep(for: .seconds(15))
+        let s = try await h.backups(); XCTAssertEqual(s.agent, "hassio.local")
+        try await h.setAutomaticBackups(true, agent: s.agent)
+        let on = try await h.backups(); XCTAssertTrue(on.automatic); XCTAssertNotNil(on.next)
+        // Ce réglage n'est écrit sur le disque qu'au bout de 30 secondes.
+        try await Task.sleep(for: .seconds(35))
+        let b = try await h.backUp(name: "Essai"); XCTAssertTrue(b.complete); XCTAssertFalse(b.locked)
+        let f = URL(filePath: ProcessInfo.processInfo.environment["LOGIS_FILE"] ?? NSTemporaryDirectory() + "logis-os.tar")
+        try await h.download(b, to: f)
+    }
+
+    /// Sur une autre machine neuve : tout doit revenir, compte compris.
+    @MainActor func test7RestoresOnAnotherMachine() async throws {
+        guard let f = ProcessInfo.processInfo.environment["LOGIS_FILE"], FileManager.default.fileExists(atPath: f) else { throw XCTSkip("pas de sauvegarde") }
+        var phase = HASetup.Phase.silent
+        let end = Date().addingTimeInterval(900)
+        while Date() < end { phase = await HASetup(base: URL(string: address)!).phase(); if case .needsAccount = phase { break }; try await Task.sleep(for: .seconds(2)) }
+        guard case .needsAccount(let u) = phase else { throw XCTSkip("ce serveur n'est pas neuf") }
+        let start = Date()
+        let real = try await BackupFile.restore(URL(filePath: f), on: u) { print("étape :", $0) }
+        print("étape : revenu à \(real) en \(Int(Date().timeIntervalSince(start))) s")
+        guard case .done(let c) = try await HALogin(base: real).start(user: "test", password: "test-logis") else { return XCTFail() }
+        let h = try await open(c)
+        XCTAssertTrue(h.hasSupervisor); XCTAssertTrue(h.areas.contains { $0.name == "Pièce déménagée" }); XCTAssertEqual(h.config["location_name"].string, "Maison")
+        let s = try await h.backups(); XCTAssertTrue(s.automatic)
+    }
 }

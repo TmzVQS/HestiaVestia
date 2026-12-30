@@ -1,4 +1,5 @@
 import XCTest
+import CoreImage
 import CoreLocation
 @testable import Logis
 
@@ -232,5 +233,80 @@ final class UnitTests: XCTestCase {
         XCTAssertEqual(back("http://homeassistant.local:8123/api/webhook/12?code=a%2Bb&state=2"), "http://192.168.1.20/api/webhook/12?code=a%2Bb&state=2")
         XCTAssertNil(back("https://account.xiaomi.com/api/webhook/12"))
         XCTAssertNil(back("http://homeassistant.local:8123/lovelace"))
+    }
+}
+
+final class CatalogTests: XCTestCase {
+    /// Les noms viennent d'un vrai robot S10+, d'un purificateur 3H et d'un ventilateur ajoutés avec l'extension Xiaomi Home.
+    @MainActor func testXiaomiNamesAreFrenchAndSorted() throws {
+        func e(_ id: String, _ state: String, _ name: String, _ more: [String: JSON] = [:]) -> Entity {
+            let x = Entity(id, compressed: ["s": .string(state), "a": .object(["friendly_name": .string(name)].merging(more) { $1 })])
+            x.registry = RegistryEntry(deviceID: "d", platform: "xiaomi_home"); return x
+        }
+        let r = "dreame_de_1_r2211o_", n = "Robot S10+ "
+        let all = [e("vacuum.dreame_de_1_r2211o", "docked", "Robot S10+"),
+                   e("sensor.\(r)brush_life_level_p_9_2", "0", n + " Brosse principale Brush Life Level"), e("sensor.\(r)brush_life_level_p_10_2", "40", n + " Brosse latérale Brush Life Level"),
+                   e("sensor.\(r)filter_life_level_p_11_1", "0", n + " Filtre Filter Life Level"), e("sensor.\(r)mop_life_level_p_18_1", "78", n + "* mop mop-life-level"),
+                   e("button.\(r)reset_brush_life_a_9_1", "unknown", n + " Brosse principale Reset Brush Life"), e("button.\(r)reset_brush_life_a_10_1", "2026-12-01T10:00:00+00:00", n + " Brosse latérale Reset Brush Life"),
+                   e("button.\(r)reset_filter_life_a_11_1", "unknown", n + " Filtre Reset Filter Life"), e("button.\(r)reset_mop_life_a_18_1", "unknown", n + "* mop reset-mop-life"),
+                   e("select.\(r)cleaning_mode_p_4_4", "Standard", n + "* vacuum-extend Mode de nettoyage"), e("select.\(r)mode_p_2_3", "Standard", n + " Robot Cleaner Modes"),
+                   e("select.\(r)laser_switch_p_4_21", "Open", n + "* vacuum-extend laser-switch"), e("sensor.\(r)fault_p_2_2", "0", n + " Robot Cleaner Erreur"),
+                   e("sensor.\(r)total_clean_time_p_12_2", "14315", n + "* clean-logs total-clean-time"), e("sensor.\(r)waterbox_status_p_4_6", "HasBox-NoMop", n + "* vacuum-extend waterbox-status"),
+                   e("sensor.\(r)battery_level_p_3_1", "100", n + " Battery Battery Level", ["device_class": "battery", "unit_of_measurement": "%"])]
+        let d = try XCTUnwrap(Device.group(all, infos: ["d": DeviceInfo(id: "d", name: "Robot S10+", maker: "", model: "")]).first)
+        XCTAssertEqual(d.kind, .vacuum)
+        XCTAssertEqual(d.care.map(\.name), ["Brosse principale", "Filtre", "Brosse latérale", "Serpillière"])
+        XCTAssertEqual(d.care.compactMap { $0.reset?.id.suffix(5) }, ["a_9_1", "_11_1", "_10_1", "_18_1"])
+        XCTAssertNil(d.care[0].lastReset); XCTAssertNotNil(d.care[2].lastReset)
+        func label(_ k: String) -> String { all.first { $0.id.contains(k) }.map(d.label) ?? "" }
+        func place(_ k: String) -> Catalog.Place { all.first { $0.id.contains(k) }.map(d.place) ?? .hidden }
+        XCTAssertEqual(label("cleaning_mode"), "Aspiration"); XCTAssertEqual(place("cleaning_mode"), .setting)
+        XCTAssertEqual(place("_mode_p_2_3"), .hidden); XCTAssertEqual(place("laser_switch"), .advanced); XCTAssertEqual(label("laser_switch"), "Laser switch")
+        XCTAssertEqual(Labels.state(all.first { $0.id.contains("fault") }!), "Aucun")
+        XCTAssertEqual(Labels.state(all.first { $0.id.contains("total_clean_time") }!), "239\u{202F}h")
+        XCTAssertEqual(Labels.state(all.first { $0.id.contains("waterbox") }!), "En place, sans serpillière")
+        XCTAssertNotNil(d.xiaomi("cleaning_mode"))
+    }
+
+    @MainActor func testResetButtonsOfOtherBrands() {
+        func e(_ id: String) -> Entity { Entity(id, compressed: ["s": "5", "a": [:]]) }
+        let b = [e("button.robot_reset_main_brush"), e("button.robot_reset_side_brush"), e("button.robot_reset_filter")]
+        XCTAssertEqual(Care.reset(for: e("sensor.robot_side_brush_left"), among: b)?.id, "button.robot_reset_side_brush")
+        XCTAssertEqual(Care.reset(for: e("sensor.robot_filter_left"), among: b)?.id, "button.robot_reset_filter")
+        XCTAssertNil(Care.reset(for: e("sensor.robot_mop_life"), among: b))
+    }
+
+    /// Le code affiché doit se relire, avec un jeton de taille réelle et deux adresses.
+    @MainActor func testCodeCanBeScanned() throws {
+        let t = Ticket(u: URL(string: "http://192.168.1.20")!, r: URL(string: "http://100.101.102.103"), t: String((0..<183).map { _ in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.".randomElement()! }))
+        let image = CIImage(cgImage: try XCTUnwrap(PairingView.code(t.text))), white = CIImage(color: .white).cropped(to: image.extent.insetBy(dx: -40, dy: -40))
+        let read = CIDetector(ofType: CIDetectorTypeQRCode, context: nil)?.features(in: image.composited(over: white)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }.first
+        XCTAssertEqual(read.flatMap(Ticket.init(text:)), t)
+    }
+
+    /// « Remplacé » appuie sur le bon bouton, et l'avertissement disparaît.
+    @MainActor func testReplacingAPart() async throws {
+        let h = Home(DemoBackend()); await h.start(); try await until { h.loaded && !h.care.isEmpty }
+        let filter = try XCTUnwrap(h.care.first { $0.level == .warning })
+        XCTAssertTrue(Alerts.problems(h).contains { $0.id == filter.id }); XCTAssertFalse(Alerts.problems(h).contains { $0.id == "updates" })
+        h.reset(filter)
+        try await until { h.care.first { $0.id == filter.id }?.percent == 100 && h.care.first { $0.id == filter.id }?.lastReset != nil }
+        XCTAssertFalse(Alerts.problems(h).contains { $0.id == filter.id })
+    }
+
+    @MainActor func testDangersComeFirst() {
+        func e(_ id: String, _ st: String, _ c: String) -> Entity { Entity(id, compressed: ["s": .string(st), "a": ["device_class": .string(c)]]) }
+        func danger(_ x: Entity) -> Insight? { Insight.danger(x, in: Device(id: "d", name: "Détecteur", maker: "", model: "", areaID: nil, kind: .sensor, primary: x, entities: [x], isRegistered: true)) }
+        XCTAssertEqual(danger(e("binary_sensor.a", "on", "smoke"))?.title, "Fumée détectée")
+        XCTAssertEqual(danger(e("binary_sensor.b", "on", "moisture"))?.level, .alert)
+        XCTAssertNil(danger(e("binary_sensor.a", "off", "smoke"))); XCTAssertNil(danger(e("binary_sensor.a", "unavailable", "smoke"))); XCTAssertNil(danger(e("binary_sensor.c", "on", "motion")))
+        XCTAssertNotNil(danger(e("alarm_control_panel.a", "triggered", ""))); XCTAssertNil(danger(e("alarm_control_panel.a", "armed_away", "")))
+    }
+
+    func testTicketRefusesAnythingElse() {
+        let t = Ticket(u: URL(string: "http://192.168.1.20")!, r: nil, t: "abc.def")
+        XCTAssertEqual(Ticket(text: t.text), t)
+        for bad in ["", "https://exemple.fr", "logis1.", "logis1.%%%", "logis1.e30"] { XCTAssertNil(Ticket(text: bad), bad) }
+        XCTAssertEqual(Home.slug("Élodie B."), "elodieb"); XCTAssertEqual(Home.slug("日本"), "invite")
     }
 }

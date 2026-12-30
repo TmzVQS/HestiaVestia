@@ -28,6 +28,15 @@ enum AirQuality {
         default: Grade(level: .warning, label: "Trop humide", advice: "Risque de moisissures si ça dure. Aère et vérifie la ventilation.")
         }
     }
+    /// La bonne échelle selon ce que mesure le capteur, ou rien.
+    @MainActor static func grade(_ e: Entity, _ v: Double) -> Grade? {
+        switch e.deviceClass {
+        case "pm25": pm25(v)
+        case "humidity": humidity(v)
+        case "temperature": temperature(v)
+        default: e.id.contains("pm2") ? pm25(v) : nil
+        }
+    }
     static func temperature(_ v: Double) -> Grade {
         switch v {
         case ..<16: Grade(level: .info, label: "Froid", advice: "Sous les 16 °C conseillés la nuit dans une chambre.")
@@ -48,16 +57,33 @@ struct Insight: Identifiable {
     let detail: String
     var action = Action.none
     var actionLabel = ""
+
+    /// Ce qui ne peut pas attendre.
+    @MainActor static func danger(_ e: Entity, in d: Device) -> Insight? {
+        let (symbol, title, detail): (String, String, String)
+        if e.domain == "alarm_control_panel" {
+            guard e.state == "triggered" else { return nil }
+            (symbol, title, detail) = ("light.beacon.max.fill", "L'alarme sonne", "\(d.name) s'est déclenchée.")
+        } else {
+            guard e.isOn else { return nil }
+            switch e.deviceClass {
+            case "smoke": (symbol, title, detail) = ("smoke.fill", "Fumée détectée", "\(d.name). En cas de feu : sors et appelle le 18 ou le 112.")
+            case "carbon_monoxide": (symbol, title, detail) = ("carbon.monoxide.cloud.fill", "Monoxyde de carbone détecté", "\(d.name). Ouvre, sors et appelle le 18 ou le 112.")
+            case "gas": (symbol, title, detail) = ("flame.fill", "Gaz détecté", "\(d.name). N'allume rien, ouvre et sors.")
+            case "moisture": (symbol, title, detail) = ("drop.triangle.fill", "Fuite d'eau", "\(d.name). Coupe l'arrivée d'eau.")
+            default: return nil
+            }
+        }
+        return Insight(id: e.id + ".danger", level: .alert, symbol: symbol, title: title, detail: detail, action: .device(d.id), actionLabel: "Voir")
+    }
 }
 
 extension Home {
     var insights: [Insight] {
         var out: [Insight] = []
         for d in devices {
-            for c in d.consumables {
-                guard let v = c.number, v <= 15 else { continue }
-                out.append(Insight(id: c.id, level: v <= 5 ? .alert : .warning, symbol: "wrench.adjustable.fill", title: "\(d.label(c)) : \(Int(v)) %",
-                                   detail: v <= 5 ? "\(d.name) : à remplacer maintenant." : "\(d.name) : prévois le remplacement.", action: .device(d.id), actionLabel: "Voir"))
+            for e in d.entities where e.domain == "binary_sensor" || e.domain == "alarm_control_panel" {
+                if let x = Insight.danger(e, in: d) { out.append(x) }
             }
             if let p = d.pm25, let v = p.number {
                 let g = AirQuality.pm25(v)
@@ -71,6 +97,14 @@ extension Home {
             if let b = d.battery, let v = b.number, v <= 15, d.kind != .vacuum || d.primary.state != "docked" {
                 out.append(Insight(id: b.id, level: .warning, symbol: "battery.25percent", title: "\(d.name) : batterie à \(Int(v)) %", detail: "Pense à recharger ou changer la pile.", action: .device(d.id), actionLabel: "Voir"))
             }
+        }
+        let worn = care.filter { $0.level >= .warning }
+        if worn.count == 1 {
+            let c = worn[0]
+            out.append(Insight(id: c.id, level: c.level, symbol: "wrench.adjustable.fill", title: "\(c.name) : \(Int(c.percent)) %", detail: "\(c.device.name). \(c.advice).", action: .open(.care), actionLabel: "Voir"))
+        } else if !worn.isEmpty {
+            out.append(Insight(id: "care", level: worn[0].level, symbol: "wrench.adjustable.fill", title: "\(worn.count) pièces à remplacer",
+                               detail: worn.map { "\($0.name) (\($0.device.name))" }.prefix(3).joined(separator: ", ") + (worn.count > 3 ? "…" : "."), action: .open(.care), actionLabel: "Voir"))
         }
         let gone = devices.filter { !$0.isAvailable && $0.primary.canToggle }
         if !gone.isEmpty {
@@ -86,6 +120,9 @@ extension Home {
         if let me, me.state == "not_home" {
             let on = controllable.filter { $0.primary.isOn && $0.kind != .vacuum }
             if !on.isEmpty { out.append(Insight(id: "away", level: .warning, symbol: "figure.walk.departure", title: "Tu es dehors et \(on.count == 1 ? "\(on[0].name) tourne" : "\(on.count) appareils tournent") encore", detail: on.map(\.name).formatted(.list(type: .and).locale(Labels.fr)), action: .turnOff(on.map(\.primary.id)), actionLabel: "Éteindre")) }
+        }
+        if needsBackup {
+            out.append(Insight(id: "backup", level: .info, symbol: "externaldrive.fill.badge.exclamationmark", title: "Ta maison n'est pas sauvegardée", detail: "Une sauvegarde chaque nuit évite de tout refaire si le serveur casse.", action: .open(.backups), actionLabel: "Activer"))
         }
         let new = updates
         if isAdmin, !new.isEmpty {

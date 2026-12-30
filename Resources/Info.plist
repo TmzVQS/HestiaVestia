@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>io.github.tmzvqs.logis.alertes</string>
+	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -39,6 +43,8 @@
 	<array>
 		<string>_home-assistant._tcp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Pour lire le QR code qui connecte cet appareil à ta maison.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Logis parle à ton serveur Home Assistant sur le Wi-Fi de la maison.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
@@ -55,6 +61,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>fetch</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

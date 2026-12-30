@@ -245,6 +245,38 @@ actor HAClient: HABackend {
         return d
     }
 
+    func download(_ path: String, to file: URL) async throws {
+        guard let base else { throw HAError.disconnected }
+        guard let full = URL(string: base.absoluteString + "/" + path) else { throw HAError.badAddress }
+        var q = URLRequest(url: full)
+        q.timeoutInterval = 120
+        q.setValue("Bearer \(try await accessToken(base))", forHTTPHeaderField: "Authorization")
+        let (tmp, r) = try await session.download(for: q)
+        let code = (r as? HTTPURLResponse)?.statusCode ?? 0
+        guard code == 200 else { try? FileManager.default.removeItem(at: tmp); throw HAError.http(code) }
+        try? FileManager.default.removeItem(at: file)
+        try FileManager.default.moveItem(at: tmp, to: file)
+    }
+
+    /// Ouvre une connexion le temps d'un travail, puis la referme.
+    static func once<T: Sendable>(_ c: Credentials, _ work: @Sendable (HAClient) async throws -> T) async throws -> T {
+        let client = HAClient(c)
+        let (states, feed) = AsyncStream.makeStream(of: ConnectionStatus.self)
+        await client.start { feed.yield($0) }
+        do {
+            try await withTimeout(20) {
+                for await s in states {
+                    if s.isOnline { return }
+                    if case .offline(let e) = s { throw e }
+                }
+                throw HAError.disconnected
+            }
+            let r = try await work(client)
+            await client.stop()
+            return r
+        } catch { await client.stop(); throw error }
+    }
+
     /// Envoi sans jeton (l'identifiant du webhook suffit) : marche aussi quand iOS réveille l'app quelques secondes.
     func webhook(_ id: String, _ body: JSON) async throws -> JSON {
         var last: Error = HAError.unreachable

@@ -61,7 +61,7 @@ struct EnergyView: View {
             }
             .padding(.horizontal).padding(.bottom, 30).column(820)
         }
-        .background(Color.canvas)
+        .page()
         .navigationTitle("Énergie")
         .task { await store.refresh(home) }
         .refreshable { await store.refresh(home, force: true) }

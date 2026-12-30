@@ -56,6 +56,138 @@ final class ServerTests: XCTestCase {
         let pm = try await h.series(air.pm25!.id, .day); XCTAssertGreaterThan(pm.count, 0)
     }
 
+    /// Un autre appareil se connecte avec le code, puis le code ne vaut plus rien.
+    @MainActor func testPairingByCode() async throws {
+        let (h, c) = try await connect()
+        let before = try await Pairing.paired(h.backend)
+        let t = try await Pairing.issue(h.backend, local: base, remote: nil)
+        let read = try XCTUnwrap(Ticket(text: t.text)); XCTAssertEqual(read, t)
+        let mine = try await Pairing.redeem(read, name: "iPhone d'essai")
+        XCTAssertNotEqual(mine.longLivedToken, t.t)
+        let added = try await Pairing.paired(h.backend).filter { before[$0.key] == nil }
+        XCTAssertEqual(Array(added.values), ["iPhone d'essai"])
+        await Pairing.clear(h.backend)
+        do { _ = try await Pairing.redeem(read, name: "Voleur"); XCTFail("un code effacé doit être refusé") } catch { XCTAssertNotNil(error as? HAError) }
+        let other = Home(HAClient(mine)); await other.start()
+        try await until { other.loaded && other.status.isOnline && other.userID == h.userID }
+        await other.backend.stop()
+        // À la déconnexion, l'accès disparaît du serveur ; la session par mot de passe reste.
+        await Pairing.forget(mine)
+        let left = try await Pairing.paired(h.backend); XCTAssertEqual(left.count, before.count)
+        await Pairing.forget(c)
+        _ = try await h.backend.send("auth/current_user")
+    }
+
+    @MainActor func testInviteRightsAndRemoval() async throws {
+        let (h, _) = try await connect()
+        let c = try await h.invite("Élodie", admin: false, homeOnly: false, local: base)
+        let members = try await h.members(), m = try XCTUnwrap(members.first { $0.name == "Élodie" })
+        XCTAssertEqual(m.username?.hasPrefix("elodie"), true); XCTAssertFalse(m.admin); XCTAssertTrue(members.contains { $0.owner })
+        let g = Home(HAClient(c)); await g.start()
+        try await until { g.loaded && g.devices.count >= 6 && !g.userID.isEmpty && g.me != nil }
+        XCTAssertFalse(g.isAdmin); XCTAssertEqual(g.me?.friendlyName, "Élodie")
+        // Elle commande, mais ne règle pas.
+        let l = g.entity("light.ampoule_salon")!
+        g.set(l, on: true); try await until { h.entity("light.ampoule_salon")!.isOn }; g.set(l, on: false)
+        do { _ = try await g.backups(); XCTFail() } catch { XCTAssertEqual(error as? HAError, .http(403)) }
+        do { _ = try await g.members(); XCTFail() } catch { XCTAssertEqual(error as? HAError, .http(403)) }
+        // Le code fait d'elle le deuxième appareil sans mot de passe.
+        let t = try await Pairing.issue(g.backend, local: base, remote: nil)
+        let phone = try await Pairing.redeem(t, name: "iPhone"); XCTAssertNotNil(phone.longLivedToken)
+        try await h.setRights(m, admin: true, homeOnly: true)
+        let after = try await h.members().first { $0.id == m.id }; XCTAssertEqual(after?.admin, true); XCTAssertEqual(after?.homeOnly, true)
+        _ = try await h.reinvite(m, local: base)
+        try await h.remove(m)
+        let gone = try await h.members(); XCTAssertFalse(gone.contains { $0.name == "Élodie" })
+        do { _ = try await Pairing.redeem(Ticket(u: base, r: nil, t: phone.longLivedToken!), name: "x"); XCTFail("compte effacé") } catch {}
+        await g.backend.stop()
+        let owner = try XCTUnwrap(gone.first { $0.owner })
+        do { try await h.remove(owner); XCTFail() } catch {}
+    }
+
+    @MainActor func testBackupsAndCopies() async throws {
+        let (h, _) = try await connect()
+        let s0 = try await h.backups()
+        try await h.setAutomaticBackups(true, agent: s0.agent)
+        let s1 = try await h.backups(); XCTAssertTrue(s1.automatic); XCTAssertNotNil(s1.next); h.note(s1); XCTAssertFalse(h.needsBackup)
+        try await h.setAutomaticBackups(false, agent: s0.agent)
+        let s2 = try await h.backups(); XCTAssertFalse(s2.automatic)
+        #if os(macOS)
+        // Le Mac garde les plus récentes seulement, sans reprendre deux fois la même.
+        let dir = FileManager.default.temporaryDirectory.appending(path: "logis-copies-\(UUID().uuidString)"), copies = BackupCopies(folder: dir)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for n in 1...6 { let u = dir.appending(path: "vieille\(n).tar"); try Data([1]).write(to: u); try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(Double(-n) * 86_400)], ofItemAtPath: u.path) }
+        let b = try await h.backUp(name: "Copie")
+        await copies.sync(h); await copies.sync(h)
+        XCTAssertNil(copies.error); XCTAssertEqual(copies.list.count, BackupCopies.kept); XCTAssertTrue(copies.list[0].url.lastPathComponent.contains(b.id)); XCTAssertEqual(copies.list[0].size, b.size)
+        #endif
+        try await h.delete(b)
+        let s3 = try await h.backups(); XCTAssertFalse(s3.list.contains { $0.id == b.id })
+    }
+
+    #if os(macOS)
+    /// Toute la maison sur un serveur neuf, avec la même session.
+    @MainActor func testMovesToANewServer() async throws {
+        guard let n = ProcessInfo.processInfo.environment["LOGIS_HA_NEW"], let new = URL(string: n) else { throw XCTSkip("pas de serveur neuf") }
+        guard case .new = try await HALogin(base: new).probe() else { throw XCTSkip("serveur déjà utilisé : relance TestServer/run.sh") }
+        let (h, c) = try await connect()
+        let area = "Atelier \(Int.random(in: 0...99_999))"
+        _ = try await h.createArea(area)
+        let file = FileManager.default.temporaryDirectory.appending(path: "logis-essai-\(UUID().uuidString).tar")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let real = try await Mover.transfer(h, c, to: new, by: file) { print("étape :", $0) }
+        // Home Assistant n'enregistre les sessions ouvertes que cinq minutes après son démarrage : ici, on se reconnecte.
+        guard case .done(let again) = try await HALogin(base: real).start(user: "test", password: "test-logis") else { return XCTFail() }
+        let h2 = Home(HAClient(again)); await h2.start()
+        try await until(60) { h2.loaded && h2.status.isOnline && h2.devices.count >= 6 && !h2.userID.isEmpty }
+        let moved = h2.areas.contains { $0.name == area }; XCTAssertTrue(moved); XCTAssertEqual(h2.userID, h.userID)
+        await h2.backend.stop()
+        // Un serveur qui a déjà un compte ne se laisse pas remplacer.
+        do { _ = try await BackupFile.restore(file, on: base) { _ in }; XCTFail() } catch { XCTAssertNotNil(error as? HAError) }
+    }
+    #endif
+
+    /// Les commandes des fiches, sur un appareil de chaque genre (ALL=1 TestServer/run.sh).
+    @MainActor func testEveryKindOfDevice() async throws {
+        let (h, _) = try await connect()
+        func e(_ d: String, _ ok: (Entity) -> Bool = { _ in true }) -> Entity? { h.entities.values.filter { $0.domain == d && $0.isKnown && ok($0) }.min { $0.id < $1.id } }
+        guard let climate = e("climate", { $0["temperature"].double != nil }) else { throw XCTSkip("serveur sans tous les genres") }
+        let kinds = Set(h.devices.map(\.kind)); print("étape : genres", kinds.map(\.rawValue).sorted())
+        var calls: [(Entity?, String, [String: JSON])] = [(climate, "set_temperature", ["temperature": 21]), (climate, "set_hvac_mode", ["hvac_mode": "off"])]
+        let cover = e("cover", { $0["current_position"].double != nil })
+        calls += [(cover, "open_cover", [:]), (cover, "stop_cover", [:]), (cover, "set_cover_position", ["position": 40]), (cover, "close_cover", [:])]
+        let media = e("media_player", { $0["volume_level"].double != nil })
+        calls += [(media, "media_play_pause", [:]), (media, "volume_set", ["volume_level": 0.3])]
+        let hum = e("humidifier", { $0["humidity"].double != nil }); calls += [(hum, "set_humidity", ["humidity": 50])]
+        calls += [(e("lock"), "lock", [:]), (e("lawn_mower"), "start_mowing", [:]), (e("lawn_mower"), "pause", [:]), (e("lawn_mower"), "dock", [:])]
+        calls += [(e("valve", { ($0["supported_features"].int ?? 0) & 4 != 0 }), "set_valve_position", ["position": 30]), (e("valve"), "open_valve", [:]), (e("valve"), "close_valve", [:])]
+        calls += [(e("alarm_control_panel"), "alarm_arm_away", ["code": "1234"]), (e("alarm_control_panel"), "alarm_disarm", ["code": "1234"])]
+        calls += [(e("time"), "set_value", ["time": "07:30:00"]), (e("water_heater"), "set_temperature", ["temperature": 50]), (e("vacuum"), "start", [:])]
+        for (x, s, d) in calls {
+            guard let x else { print("étape : absent", s); continue }
+            do { try await h.backend.callService(x.domain, s, d, entities: [x.id]) } catch { print("étape : REFUS", x.id, s, error.localizedDescription) }
+        }
+        if let t = cover { h.set(t, on: true); try await until { t.state == "opening" || t.state == "open" } }
+        if let m = e("lawn_mower") { h.set(m, on: true); try await until { m.isOn } }
+        if let c = e("camera") { let d = try await h.backend.data("api/camera_proxy/\(c.id)"); XCTAssertGreaterThan(d.count, 500) }
+        for d in h.devices { for x in d.entities { XCTAssertFalse(d.label(x).isEmpty); _ = Labels.state(x) } }
+    }
+
+    /// Revenir en arrière sur le même serveur : ce qui a été ajouté depuis disparaît.
+    @MainActor func testRestoreInPlace() async throws {
+        let (h, _) = try await connect()
+        let b = try await h.backUp(name: "Avant")
+        let area = "Erreur \(Int.random(in: 0...99_999))"
+        _ = try await h.createArea(area)
+        // Home Assistant écrit ses pièces avec quelques secondes de retard.
+        try await Task.sleep(for: .seconds(12))
+        try await h.restore(b)
+        let (h2, _) = try await connect()
+        XCTAssertFalse(h2.areas.contains { $0.name == area })
+        try await h2.delete(b)
+    }
+
     /// Home Assistant valide chaque scénario à l'enregistrement : toutes les formes possibles doivent passer.
     @MainActor func testEveryShapeIsAccepted() async throws {
         let (h, _) = try await connect()

@@ -27,6 +27,8 @@ actor DemoBackend: HABackend {
         ("fan.ventilateur", "d_fan", nil), ("vacuum.robot", "d_vac", nil), ("camera.robot_map", "d_vac", nil), ("sensor.robot_battery", "d_vac", nil),
         ("sensor.robot_main_brush_life", "d_vac", "diagnostic"), ("sensor.robot_side_brush_life", "d_vac", "diagnostic"), ("sensor.robot_mop_life", "d_vac", "diagnostic"),
         ("sensor.robot_total_area", "d_vac", "diagnostic"), ("binary_sensor.presence_salon", "d_occ", nil),
+        ("button.robot_reset_main_brush", "d_vac", "config"), ("button.robot_reset_side_brush", "d_vac", "config"), ("button.robot_reset_mop", "d_vac", "config"), ("button.purificateur_reset_filter", "d_air", "config"),
+        ("number.robot_volume", "d_vac", "config"), ("switch.robot_dnd", "d_vac", "config"),
     ]
 
     init() {
@@ -50,7 +52,11 @@ actor DemoBackend: HABackend {
         s("sensor.robot_battery", "100", ["friendly_name": "Robot S10+ Batterie", "unit_of_measurement": "%", "device_class": "battery", "state_class": "measurement"])
         for (k, n, v) in [("main_brush", "Brosse principale", "71"), ("side_brush", "Brosse latérale", "58"), ("mop", "Serpillière", "34")] {
             s("sensor.robot_\(k)_life", v, ["friendly_name": .string("Robot S10+ \(n)"), "unit_of_measurement": "%", "state_class": "measurement"])
+            s("button.robot_reset_\(k)", "unknown", ["friendly_name": .string("Robot S10+ Remise à zéro \(n)")])
         }
+        s("button.purificateur_reset_filter", "unknown", ["friendly_name": "Purificateur 3H Remise à zéro du filtre"])
+        s("number.robot_volume", "55", ["friendly_name": "Robot S10+ Volume de la voix", "min": 0, "max": 100, "step": 1])
+        s("switch.robot_dnd", "on", ["friendly_name": "Robot S10+ Ne pas déranger"])
         s("sensor.robot_total_area", "1284", ["friendly_name": "Robot S10+ Surface totale", "unit_of_measurement": "m²", "state_class": "total_increasing"])
         s("binary_sensor.presence_salon", "on", ["friendly_name": "Présence du salon", "device_class": "occupancy"])
         s("person.moi", "home", ["friendly_name": "Camille", "user_id": "demo"])
@@ -126,6 +132,8 @@ actor DemoBackend: HABackend {
             if let n = f["name_by_user"]?.string { devices[id]?.name = n }
             if let a = f["area_id"] { devices[id]?.area = a.string }
             return .null
+        case "person/list": return ["storage": [["id": "moi", "name": "Camille", "user_id": "demo"], ["id": "alex", "name": "Alex", "user_id": "demo2"]], "config": []]
+        case "config/auth/list": return [["id": "demo", "username": "camille", "name": "Camille", "is_owner": true, "group_ids": ["system-admin"]], ["id": "demo2", "username": "alex", "name": "Alex", "is_owner": false, "group_ids": ["system-users"]]]
         case "history/history_during_period": return history(f)
         case "recorder/statistics_during_period": return statistics(f)
         case "call_service": try await service(f); return .null
@@ -168,6 +176,11 @@ actor DemoBackend: HABackend {
                     await set(l, "on", ["brightness": reading ? 230 : 110, "color_mode": "color_temp", "color_temp_kelvin": reading ? 4000 : 2200, "hs_color": .null])
                 }
             case ("automation", "trigger"): await set(id, nil, ["last_triggered": .string(Dates.iso(Date()))])
+            case ("button", "press"):
+                await set(id, Dates.iso(Date()))
+                let worn = id.contains("purificateur") ? "sensor.purificateur_filter_life" : id.replacingOccurrences(of: "button.robot_reset_", with: "sensor.robot_") + "_life"
+                if states[worn] != nil { await set(worn, "100") }
+            case ("number", "set_value"): await set(id, data["value"]?.text)
             case (_, "turn_on"): await set(id, "on", data)
             case (_, "turn_off"): await set(id, "off")
             default: break

@@ -6,3 +6,4 @@ xcuserdata/
 *.xcuserstate
 __pycache__/
 TestServer/.run/
+TestServer/.neuf/

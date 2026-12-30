@@ -95,7 +95,8 @@ final class Presence: NSObject {
 
     /// Rattache le suivi de cet iPhone à la personne connectée.
     private func linkPerson(_ home: Home) async throws {
-        guard let reg = registration else { return }
+        // Home Assistant fait déjà ce lien à l'inscription ; seul un administrateur peut le corriger.
+        guard home.isAdmin, let reg = registration else { return }
         // L'entité de suivi apparaît juste après l'inscription.
         for _ in 0..<10 {
             let list = try await home.backend.send("config/device_registry/list").array

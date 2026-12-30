@@ -80,6 +80,8 @@ extension Home {
         let end = Date().addingTimeInterval(limit), quiet = Date().addingTimeInterval(60)
         while status.isOnline && Date() < quiet { try await Task.sleep(for: .milliseconds(500)) }
         while !status.isOnline {
+            // De retour, mais il a oublié cette session (restauration) : attendre ne changerait rien.
+            if status == .offline(.sessionExpired) { return }
             guard Date() < end else { throw HAError.server("Home Assistant n'est pas encore revenu. Laisse-lui quelques minutes.") }
             try await Task.sleep(for: .seconds(1))
         }

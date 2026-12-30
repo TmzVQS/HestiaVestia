@@ -8,7 +8,10 @@ enum Labels {
 
     private static let words = ["on": "Allumé", "off": "Éteint", "unavailable": "Injoignable", "unknown": "Inconnu", "cleaning": "Nettoie", "docked": "À la base", "returning": "Rentre à la base",
                                 "paused": "En pause", "idle": "Inactif", "error": "Bloqué", "open": "Ouvert", "closed": "Fermé", "opening": "S'ouvre", "closing": "Se ferme", "locked": "Verrouillé",
-                                "unlocked": "Déverrouillé", "locking": "Se verrouille", "unlocking": "Se déverrouille", "playing": "En lecture", "standby": "En veille", "heat": "Chauffe", "cool": "Refroidit", "auto": "Auto", "dry": "Déshumidifie", "fan_only": "Ventile", "heat_cool": "Auto",
+                                "unlocked": "Déverrouillé", "locking": "Se verrouille", "unlocking": "Se déverrouille", "playing": "En lecture", "standby": "En veille", "heat": "Chauffe", "cool": "Refroidit", "auto": "Auto", "dry": "Déshumidifie", "fan_only": "Ventile", "heat_cool": "Auto", "buffering": "Chargement", "stopped": "Arrêté",
+                                "mowing": "Tond", "disarmed": "Désarmée", "armed_home": "Armée, présent", "armed_away": "Armée, absent", "armed_night": "Armée, nuit", "arming": "S'arme", "pending": "En attente", "triggered": "Déclenchée",
+                                "silent": "Silencieux", "basic": "Standard", "standard": "Standard", "strong": "Fort", "full speed": "Maximum", "turbo": "Turbo", "low": "Faible", "medium": "Moyen", "high": "Fort", "close": "Désactivé", "charging": "En charge", "not charging": "Pas en charge",
+                                "hasbox-nomop": "En place, sans serpillière", "hasbox-hasmop": "En place, avec serpillière", "nobox-nomop": "Retiré", "nobox": "Retiré", "fan": "Ventilation",
                                 "bright": "Forte", "dim": "Faible", "home": "À la maison", "not_home": "Absent", "good": "Bonne", "excellent": "Excellente"]
     private static let binary: [String: (String, String)] = ["occupancy": ("Quelqu'un", "Personne"), "presence": ("Quelqu'un", "Personne"), "motion": ("Mouvement", "Calme"), "door": ("Ouverte", "Fermée"), "window": ("Ouverte", "Fermée"),
                                  "problem": ("Problème", "Normal"), "moisture": ("Humide", "Sec"), "smoke": ("Fumée", "Normal"), "connectivity": ("Connecté", "Déconnecté"), "battery": ("Faible", "Normale"), "plug": ("Branché", "Débranché"), "opening": ("Ouvert", "Fermé")]
@@ -17,10 +20,16 @@ enum Labels {
         if !e.isAvailable { return "Injoignable" }
         if e.domain == "binary_sensor", let b = binary[e.deviceClass], e.isKnown { return e.state == "on" ? b.0 : b.1 }
         if e.deviceClass == "timestamp", let d = Dates.parse(e.state) { return d.formatted(.relative(presentation: .named).locale(fr)) }
-        if e.domain == "sensor", let n = e.number { return value(n, e.unit) }
+        if e.domain == "event" { return Dates.parse(e.state)?.formatted(.relative(presentation: .named).locale(fr)) ?? "Jamais" }
+        if e.domain == "sensor", let n = e.number {
+            let x = Catalog.entry(e)
+            if x?.name == "Défaut" { return n == 0 ? "Aucun" : "Code \(Int(n))" }
+            if x?.unit == "min", n >= 120 { return value((n / 60).rounded(), "h") }
+            return value(n, e.unit.isEmpty ? x?.unit ?? "" : e.unit)
+        }
         return word(e.state)
     }
-    static func word(_ s: String) -> String { words[s] ?? s.replacingOccurrences(of: "_", with: " ").prefix(1).uppercased() + s.replacingOccurrences(of: "_", with: " ").dropFirst() }
+    static func word(_ s: String) -> String { words[s] ?? words[s.lowercased()] ?? s.replacingOccurrences(of: "_", with: " ").prefix(1).uppercased() + s.replacingOccurrences(of: "_", with: " ").dropFirst() }
 
     static let fr = Locale(identifier: "fr_FR")
     static func value(_ n: Double, _ unit: String) -> String {

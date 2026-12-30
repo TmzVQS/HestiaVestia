@@ -19,7 +19,7 @@ struct AirView: View {
             }
             .padding(.horizontal).padding(.bottom, 30).column(820)
         }
-        .background(Color.canvas)
+        .page()
         .navigationTitle("Air")
     }
     private func rank(_ e: Entity) -> Int { ["pm25", "humidity", "temperature"].firstIndex(of: e.deviceClass) ?? 9 }
@@ -37,7 +37,7 @@ struct SensorView: View {
                     SensorCard(entity: e, span: span)
                 }.padding(.horizontal).padding(.bottom, 30).column(820)
             }
-            .background(Color.canvas).navigationTitle(home.device(owning: id)?.label(e) ?? e.friendlyName).inlineTitle()
+            .page().navigationTitle(home.device(owning: id)?.label(e) ?? e.friendlyName).inlineTitle()
         } else { ContentUnavailableView("Mesure introuvable", systemImage: "questionmark.square.dashed") }
     }
 }

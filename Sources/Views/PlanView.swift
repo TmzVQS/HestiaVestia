@@ -18,7 +18,7 @@ struct PlanView: View {
             }
             .padding(.horizontal).padding(.bottom, 30).column()
         }
-        .background(Color.canvas)
+        .page()
         .navigationTitle("Plan")
         .toolbar {
             if home.vacuum?.map != nil {

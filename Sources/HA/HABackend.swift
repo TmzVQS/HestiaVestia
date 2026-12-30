@@ -18,9 +18,12 @@ protocol HABackend: AnyObject, Sendable {
     func subscribe(_ type: String, _ fields: [String: JSON], _ handler: @escaping @Sendable (JSON) async -> Void) async throws
     func rest(_ method: String, _ path: String, _ body: JSON?) async throws -> JSON
     func data(_ path: String) async throws -> Data
+    /// Un gros fichier, écrit directement sur le disque.
+    func download(_ path: String, to file: URL) async throws
 }
 
 extension HABackend {
+    func download(_ path: String, to file: URL) async throws { try await data(path).write(to: file, options: .atomic) }
     func send(_ type: String, _ fields: [String: JSON], patience: Double) async throws -> JSON { try await send(type, fields) }
     func send(_ type: String) async throws -> JSON { try await send(type, [:]) }
 

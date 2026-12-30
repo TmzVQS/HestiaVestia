@@ -18,6 +18,8 @@ struct WelcomeView: View {
     @State private var again = ""
     @State private var progress: Double?
     @State private var building = false
+    @State private var restoring = false
+    @State private var scanning = false
     private enum Stage { case account, create, wait }
     @FocusState private var focus: Field?
     enum Field { case address, user, password, token, code, name, again }
@@ -51,7 +53,7 @@ struct WelcomeView: View {
             .padding(.horizontal, 20).padding(.bottom, 40).frame(maxWidth: 480).frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.canvas)
+        .page()
         .disabled(busy)
         .overlay { if busy { ProgressView().controlSize(.large).padding(26).glass(.rect(cornerRadius: 22)) } }
         #if os(macOS)
@@ -62,6 +64,10 @@ struct WelcomeView: View {
             if UserDefaults.standard.bool(forKey: "building") { building = true } // capture d'écran
             #endif
         }
+        #endif
+        .sheet(isPresented: $restoring) { if let base { RestoreFileView(base: base) { u in address = u.absoluteString; self.base = u; stage = .account; focus = .user } } }
+        #if os(iOS)
+        .sheet(isPresented: $scanning) { ScannerView { t in run { session.welcome(try await Pairing.redeem(t, name: UIDevice.current.name), new: false) } } }
         #endif
         .task(id: stage) { await follow() }
         .onAppear {
@@ -74,6 +80,11 @@ struct WelcomeView: View {
     }
 
     @ViewBuilder private var server: some View {
+        #if os(iOS)
+        Button { scanning = true } label: { Label("Scanner le code", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.borderedProminent)
+        Text("Le plus simple si Logis est déjà connectée sur un autre appareil : Réglages › Connecter un appareil.").font(.footnote).foregroundStyle(.secondary)
+        Divider()
+        #endif
         if !discovery.found.isEmpty {
             Text("Trouvé sur ton Wi-Fi").font(.headline)
             ForEach(discovery.found) { f in
@@ -131,7 +142,12 @@ struct WelcomeView: View {
         secure("Encore le mot de passe", $again, .again) { register() }.textContentType(.newPassword)
         Text("Ce compte est l'administrateur de la maison. Il reste sur ton serveur : personne ne peut te rendre un mot de passe perdu.").font(.footnote).foregroundStyle(.secondary)
         Button { register() } label: { Text("Créer mon compte").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.borderedProminent).disabled(name.isEmpty || user.isEmpty || password.isEmpty || again.isEmpty)
-        Button("Retour") { base = nil; error = nil }.buttonStyle(.borderless).font(.subheadline)
+        HStack {
+            Button("Retour") { base = nil; error = nil }
+            Spacer()
+            Button("Restaurer une sauvegarde") { restoring = true }
+        }
+        .buttonStyle(.borderless).font(.subheadline)
     }
 
     @ViewBuilder private var wait: some View {

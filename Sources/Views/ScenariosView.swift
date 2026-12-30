@@ -29,7 +29,7 @@ struct ScenariosView: View {
             }
             .padding(.horizontal).padding(.bottom, 30).column(760)
         }
-        .background(Color.canvas)
+        .page()
         .navigationTitle("Scénarios")
         .toolbar { ToolbarItem(placement: .primaryAction) { Button("Créer un scénario", systemImage: "plus") { nav.newScenario(nil) }.disabled(!home.isAdmin) } }
         .refreshable { await home.reloadScenarios() }

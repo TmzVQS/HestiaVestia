@@ -5,9 +5,11 @@ extension Color {
     static let canvas = Color(uiColor: .systemGroupedBackground)
     static let tile = Color(uiColor: .secondarySystemGroupedBackground)
     #else
-    static let canvas = Color(nsColor: .windowBackgroundColor)
+    static let canvas = Color(nsColor: NSColor(name: nil) { a in
+        a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 0.11, alpha: 1) : NSColor(red: 0.945, green: 0.949, blue: 0.965, alpha: 1)
+    })
     static let tile = Color(nsColor: NSColor(name: nil) { a in
-        a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 0.19, alpha: 1) : .white
+        a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.085) : NSColor(white: 1, alpha: 0.92)
     })
     #endif
     static let lamp = Color(red: 1, green: 0.74, blue: 0.36)
@@ -36,6 +38,9 @@ extension DeviceKind {
         case .lock: .teal
         case .cover: .brown
         case .media: .pink
+        case .mower: .green
+        case .valve, .humidifier: .breeze
+        case .alarm: .red
         case .camera, .sensor, .other: .secondary
         }
     }
@@ -84,8 +89,39 @@ extension View {
         self
         #endif
     }
+    /// Fond de page : la couleur suit l'heure, et le contenu se fond sous la barre de verre.
+    func page(_ sky: Bool = true) -> some View {
+        #if os(macOS)
+        let top: CGFloat = 14
+        #else
+        let top: CGFloat = 0
+        #endif
+        return contentMargins(.top, top, for: .scrollContent)
+            .background { if sky { Sky().ignoresSafeArea() } }.background(Color.canvas.ignoresSafeArea()).softEdge()
+    }
+    @ViewBuilder func softEdge() -> some View {
+        if #available(iOS 26, macOS 26, *) { scrollEdgeEffectStyle(.soft, for: .all) } else { self }
+    }
+    /// Bouton de verre, ou bouton bordé sur les systèmes plus anciens.
+    @ViewBuilder func glassButton(prominent: Bool = false) -> some View {
+        if #available(iOS 26, macOS 26, *) { if prominent { buttonStyle(.glassProminent) } else { buttonStyle(.glass) } } else { if prominent { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) } }
+    }
+    /// Léger relief au survol, sur Mac et avec un trackpad sur iPad.
+    func lifts() -> some View { modifier(Lift()) }
     /// Colonne lisible sur grand écran.
     func column(_ w: CGFloat = 1100) -> some View { frame(maxWidth: w).frame(maxWidth: .infinity) }
+}
+
+private struct Lift: ViewModifier {
+    @State private var over = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        content
+            .overlay { RoundedRectangle(cornerRadius: 24).fill(.primary.opacity(over ? 0.04 : 0)).allowsHitTesting(false) }
+            .scaleEffect(over && !still ? 1.015 : 1)
+            .animation(still ? nil : .snappy(duration: 0.18), value: over)
+            .onHover { over = $0 }
+    }
 }
 
 struct SectionTitle<T: View>: View {

@@ -46,11 +46,13 @@ struct DeviceTile: View {
         .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
         .background {
             RoundedRectangle(cornerRadius: 24).fill(Color.tile)
+            RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.14), lineWidth: 0.8)
             if on {
                 RoundedRectangle(cornerRadius: 24).fill(LinearGradient(colors: [color.opacity(0.42), color.opacity(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing))
             }
         }
         .contentShape(.rect(cornerRadius: 24))
+        .lifts()
         .onTapGesture { open(device) }
         .opacity(e.isAvailable ? 1 : 0.6)
         .animation(still ? nil : .smooth(duration: 0.3), value: on)

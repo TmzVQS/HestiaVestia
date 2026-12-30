@@ -7,8 +7,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.1.11"
-    CURRENT_PROJECT_VERSION: "13"
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "14"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEAD_CODE_STRIPPING: YES
@@ -45,7 +45,9 @@ targets:
         NSLocationWhenInUseUsageDescription: "Pour savoir si tu es à la maison et lancer tes scénarios d'arrivée et de départ."
         NSLocationAlwaysAndWhenInUseUsageDescription: "Pour lancer tes scénarios quand tu arrives ou que tu pars, même si Logis est fermée. Ta position n'est envoyée qu'à ton propre serveur."
         NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
-        UIBackgroundModes: [location]
+        NSCameraUsageDescription: "Pour lire le QR code qui connecte cet appareil à ta maison."
+        BGTaskSchedulerPermittedIdentifiers: [io.github.tmzvqs.logis.alertes]
+        UIBackgroundModes: [location, fetch]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: true }

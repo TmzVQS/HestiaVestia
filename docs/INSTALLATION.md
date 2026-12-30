@@ -4,7 +4,7 @@
 
 Télécharge [Logis-mac.zip](https://github.com/TmzVQS/Logis/releases/latest/download/Logis-mac.zip), ouvre-le, puis glisse `Logis.app` dans Applications. Au premier lancement, macOS peut refuser : va dans Réglages Système › Confidentialité et sécurité › « Ouvrir quand même ».
 
-Ensuite, Logis se met à jour seule : elle te prévient, et tu acceptes. Depuis la version 1.0.0, il faut télécharger la 1.1.0 à la main une dernière fois, puis te reconnecter.
+Ensuite, Logis se met à jour seule : elle te prévient, et tu acceptes.
 
 ## 2. Le serveur
 
@@ -35,7 +35,7 @@ Quand une version sort, ton Mac la récupère, la construit et l'installe.
 
 **Sans Xcode** : ajoute [Logis.ipa](https://github.com/TmzVQS/Logis/releases/latest/download/Logis.ipa) dans MacWiFiSigner. Il renouvelle la signature, mais les nouvelles versions sont à télécharger à la main. Logis te prévient quand il y en a une.
 
-La première fois, active le mode développeur dans Réglages › Confidentialité et sécurité. Ouvre ensuite Logis sur le même Wi-Fi que le serveur et connecte-toi avec le même compte.
+La première fois, active le mode développeur dans Réglages › Confidentialité et sécurité. Ouvre ensuite Logis sur le même Wi-Fi que le serveur, touche « Scanner le code », puis affiche le code sur le Mac : Réglages › Connecter un appareil. Ton identifiant et ton mot de passe marchent aussi.
 
 ## 4. La mise en route
 
@@ -78,7 +78,15 @@ Sur l'iPhone, active « Arrivées et départs », puis autorise la position sur 
 
 Quand une mise à jour est prête, Logis l'affiche sur l'accueil. Elle s'installe en un bouton, depuis l'iPhone ou le Mac. Rien ne s'installe sans ton accord, et une sauvegarde est faite avant quand Home Assistant le permet.
 
-## 6. Présence dans une pièce
+## 6. Sauvegarder et changer de serveur
+
+Dans Réglages › Sauvegardes, active « Chaque nuit ». Le serveur garde les sept dernières sauvegardes, et le Mac peut en garder une copie.
+
+**Passer sur un boîtier** : branche-le sur la box, attends qu'il démarre, puis choisis Réglages › Changer de serveur sur le Mac. Logis copie toute la maison, vérifie que le nouveau serveur répond, puis seulement arrête l'ancien.
+
+**Le serveur est cassé** : installe un serveur neuf. Au premier écran de Logis, choisis « Restaurer une sauvegarde ».
+
+## 7. Présence dans une pièce
 
 Il faut un capteur de présence par pièce, de préférence à ondes millimétriques (« mmWave »), car il voit aussi une personne immobile. Vérifie qu'il est compatible avec Home Assistant, ajoute-le dans Logis, range-le dans sa pièce, puis choisis le modèle « Quand j'entre dans une pièce ».
 
