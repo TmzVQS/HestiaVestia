@@ -303,6 +303,19 @@ final class CatalogTests: XCTestCase {
         XCTAssertNotNil(danger(e("alarm_control_panel.a", "triggered", ""))); XCTAssertNil(danger(e("alarm_control_panel.a", "armed_away", "")))
     }
 
+    /// Le robot ajouté par Xiaomi puis par Dreame n'apparaît qu'une fois, avec sa carte, et garde sa pièce.
+    @MainActor func testSameRobotIsShownOnce() {
+        func robot(_ id: String, _ platform: String, model: String = "dreame.vacuum.r2211o", area: String? = nil) -> Device {
+            let e = Entity("vacuum." + id, compressed: ["s": "docked"]); e.registry.platform = platform
+            return Device(id: id, name: id, maker: "", model: model, areaID: area, kind: .vacuum, primary: e, entities: [e], isRegistered: true)
+        }
+        let one = Device.merge([robot("x", "xiaomi_home", area: "salon"), robot("d", "dreame_vacuum")])
+        XCTAssertEqual(one.shown.map(\.id), ["d"]); XCTAssertEqual(one.shown[0].areaID, "salon"); XCTAssertEqual(one.twins, ["x": "d"])
+        XCTAssertEqual(Device.merge([robot("x", "xiaomi_home")]).shown.count, 1)
+        XCTAssertEqual(Device.merge([robot("x", "xiaomi_home", model: "autre"), robot("d", "dreame_vacuum")]).shown.count, 2)
+        XCTAssertEqual(Device.merge([robot("x", "xiaomi_home"), robot("y", "xiaomi_home"), robot("d", "dreame_vacuum")]).shown.count, 3)
+    }
+
     func testTicketRefusesAnythingElse() {
         let t = Ticket(u: URL(string: "http://192.168.1.20")!, r: nil, t: "abc.def")
         XCTAssertEqual(Ticket(text: t.text), t)

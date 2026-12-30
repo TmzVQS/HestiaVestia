@@ -242,4 +242,20 @@ struct Device: Identifiable {
         }
         .sorted { ($0.name.lowercased(), $0.id) < ($1.name.lowercased(), $1.id) }
     }
+
+    /// Le même robot ajouté deux fois, par l'extension Dreame (carte et pièces) et par Xiaomi : on garde celui qui a la carte.
+    /// Rend les appareils à montrer, et pour chaque double masqué celui qui le remplace.
+    static func merge(_ list: [Device]) -> (shown: [Device], twins: [String: String]) {
+        let dreame = { (d: Device) in d.primary.registry.platform == "dreame_vacuum" }
+        var out = list, twins: [String: String] = [:]
+        for d in list where d.kind == .vacuum && dreame(d) && !d.model.isEmpty {
+            let same = list.filter { $0.kind == .vacuum && $0.model == d.model }
+            // Deux vrais robots du même modèle : impossible de savoir lequel est lequel, on montre tout.
+            guard same.count == 2, let other = same.first(where: { !dreame($0) }), let i = out.firstIndex(where: { $0.id == d.id }) else { continue }
+            twins[other.id] = d.id
+            out[i] = Device(id: d.id, name: d.name, maker: d.maker, model: d.model, areaID: d.areaID ?? other.areaID, kind: d.kind, primary: d.primary, entities: d.entities, isRegistered: d.isRegistered)
+            out.removeAll { $0.id == other.id }
+        }
+        return (out, twins)
+    }
 }

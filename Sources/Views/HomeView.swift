@@ -81,7 +81,7 @@ private struct DeviceSections: View {
     @Environment(Nav.self) private var nav
     var body: some View {
         let open: (Device) -> Void = { nav.open($0) }
-        let fav = home.prefs.favorites.compactMap { home.device($0) }
+        let fav = home.favorites
         if !fav.isEmpty {
             SectionTitle("Favoris")
             TileGrid(devices: fav, open: open)

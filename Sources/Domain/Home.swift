@@ -20,6 +20,8 @@ final class Home {
     private(set) var hasCleanService = false
     /// Vrai quand aucune sauvegarde récente ne protège la maison. Vérifié à chaque connexion.
     var needsBackup = false
+    /// Double masqué → appareil montré à sa place.
+    private var twins: [String: String] = [:]
     var toast: Toast?
     var prefs = Prefs() { didSet { if prefs != oldValue && prefsReady { savePrefs() } } }
     @ObservationIgnored private var prefsReady = false
@@ -63,9 +65,13 @@ final class Home {
         }
     }
 
-    func isFavorite(_ d: Device) -> Bool { prefs.favorites.contains(d.id) }
+    func isFavorite(_ d: Device) -> Bool { prefs.favorites.contains { (twins[$0] ?? $0) == d.id } }
+    var favorites: [Device] {
+        var seen: Set<String> = []
+        return prefs.favorites.compactMap { device($0) }.filter { seen.insert($0.id).inserted }
+    }
     func toggleFavorite(_ d: Device) {
-        if isFavorite(d) { prefs.favorites.removeAll { $0 == d.id } } else { prefs.favorites.append(d.id) }
+        if isFavorite(d) { prefs.favorites.removeAll { (twins[$0] ?? $0) == d.id } } else { prefs.favorites.append(d.id) }
     }
     func setTariff(_ t: Tariff) { energy.tariff = t; prefs.tariff = t }
     func setProfile(_ p: PowerProfile?, for d: Device) {
@@ -177,7 +183,9 @@ final class Home {
     private func rebuild() {
         guard !entities.isEmpty else { return }
         let all = Array(entities.values)
-        devices = Device.group(all, infos: infos)
+        let merged = Device.merge(Device.group(all, infos: infos))
+        devices = merged.shown
+        twins = merged.twins
         let byName = { (d: String) in all.filter { $0.domain == d }.sorted { $0.friendlyName.localizedStandardCompare($1.friendlyName) == .orderedAscending } }
         persons = byName("person")
         zones = byName("zone")
@@ -193,8 +201,10 @@ final class Home {
     // MARK: Accès
 
     func entity(_ id: String?) -> Entity? { id.flatMap { entities[$0] } }
-    func device(_ id: String) -> Device? { devices.first { $0.id == id } }
-    func device(owning entity: String) -> Device? { devices.first { $0.entities.contains { $0.id == entity } } }
+    func device(_ id: String) -> Device? { let id = twins[id] ?? id; return devices.first { $0.id == id } }
+    func device(owning entity: String) -> Device? {
+        devices.first { $0.entities.contains { $0.id == entity } } ?? entities[entity]?.registry.deviceID.flatMap { twins[$0] }.flatMap { device($0) }
+    }
     func area(_ id: String?) -> Area? { areas.first { $0.id == id } }
     func devices(in area: String?) -> [Device] { devices.filter { d in area == nil ? self.area(d.areaID) == nil : d.areaID == area } }
     var controllable: [Device] { devices.filter { $0.primary.canToggle } }

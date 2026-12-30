@@ -367,7 +367,7 @@ private struct MenuBarPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if case .offline = home.status { Label("Hors ligne", systemImage: "wifi.slash").foregroundStyle(.red).font(.subheadline) }
-            let fav = home.prefs.favorites.compactMap { home.device($0) }.filter { $0.primary.canToggle }
+            let fav = home.favorites.filter { $0.primary.canToggle }
             ForEach(fav.isEmpty ? Array(home.controllable.prefix(6)) : fav) { d in
                 Toggle(isOn: Binding(get: { d.primary.isOn }, set: { home.set(d.primary, on: $0) })) {
                     Label(d.name, systemImage: d.kind.symbol).frame(maxWidth: .infinity, alignment: .leading)
