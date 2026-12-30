@@ -14,6 +14,7 @@
 		1E0B11DCED87395157AC9E78 /* AddDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70727CBC6D8B85EDB66A9BF4 /* AddDeviceView.swift */; };
 		21CB27DB4DFE2FA94E540A0D /* DemoBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA499B077A460660F5392685 /* DemoBackend.swift */; };
 		21E7D97DF6E1EB3D06BC0D96 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F367EA00B04C80FAE8CF4A9 /* Intents.swift */; };
+		2E6CC5543A5578DEA8069613 /* LoginPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C64AE7576A6A6D762C5288A /* LoginPage.swift */; };
 		33BF9EDC5E9897D1260B23AD /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C19314DE5730CF7C8224D598 /* SetupView.swift */; };
 		3731BC29BF72932FA7538534 /* HAClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B73432E66728C0A90E60740 /* HAClient.swift */; };
 		3A5A35E5BECEAF38917E893B /* JSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 922F6FDBE5D597485B912D16 /* JSON.swift */; };
@@ -86,6 +87,7 @@
 		6B73432E66728C0A90E60740 /* HAClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HAClient.swift; sourceTree = "<group>"; };
 		70727CBC6D8B85EDB66A9BF4 /* AddDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceView.swift; sourceTree = "<group>"; };
 		7BFD8F57775707C8908D1AB8 /* Home.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Home.swift; sourceTree = "<group>"; };
+		7C64AE7576A6A6D762C5288A /* LoginPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginPage.swift; sourceTree = "<group>"; };
 		8564B0E0309FE9C0CEFBC08F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8BF1AB1347C3318074F7CD97 /* SelfUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfUpdate.swift; sourceTree = "<group>"; };
 		8C1BBFF1B6A41991EC5B7E7E /* Insights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Insights.swift; sourceTree = "<group>"; };
@@ -146,6 +148,7 @@
 				431BA9BBD78A944F54D30F9C /* DeviceView.swift */,
 				D58DD04A215908CCE30B6EF0 /* EnergyView.swift */,
 				4CCD777B4733C9423E0DDF28 /* HomeView.swift */,
+				7C64AE7576A6A6D762C5288A /* LoginPage.swift */,
 				FD94CEA608933289F68CBFD8 /* PlanView.swift */,
 				BD1CD4D33366D588EB7B55F6 /* ScenariosView.swift */,
 				A50775E9232DB9C4986514F8 /* SettingsView.swift */,
@@ -369,6 +372,7 @@
 				21E7D97DF6E1EB3D06BC0D96 /* Intents.swift in Sources */,
 				3A5A35E5BECEAF38917E893B /* JSON.swift in Sources */,
 				699FDAC28441012350A34AA3 /* Labels.swift in Sources */,
+				2E6CC5543A5578DEA8069613 /* LoginPage.swift in Sources */,
 				85DA35EC8CEE26A01D0A2157 /* LogisApp.swift in Sources */,
 				0DA64B10A2255C4C8A16D73D /* MacServer.swift in Sources */,
 				BFD681572989DEE69F888A97 /* MacServerView.swift in Sources */,
@@ -484,7 +488,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -506,7 +510,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.1.7;
+				MARKETING_VERSION = 1.1.8;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -553,7 +557,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -569,7 +573,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.1.7;
+				MARKETING_VERSION = 1.1.8;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -133,6 +133,7 @@ private struct FlowView: View {
     @State private var finished = false
     @State private var before: Set<String> = []
     @State private var area: String?
+    @State private var login = false
 
     var body: some View {
         Form {
@@ -165,7 +166,15 @@ private struct FlowView: View {
         case .external(let u):
             Section { Text("Termine la connexion dans le navigateur, puis reviens ici."); if let u { Link("Ouvrir le navigateur", destination: u) }; Button("J'ai terminé") { reload(s) } }
         case .progress:
-            Section { HStack { ProgressView(); Text(s.text(texts, "step.\(s.step).description") ?? "Home Assistant travaille…") } }.task { try? await Task.sleep(for: .seconds(2)); reload(s) }
+            Section {
+                if let u = s.login {
+                    Text("Connecte-toi à ton compte. La suite s'affiche ici toute seule.")
+                    Button("Ouvrir la page de connexion") { login = true }.buttonStyle(.borderedProminent)
+                        .sheet(isPresented: $login) { if let server = session.credentials?.localURL { LoginPage(url: u, server: server) {} } }
+                    HStack(spacing: 12) { ProgressView().controlSize(.small); Text("En attente de ta connexion…").foregroundStyle(.secondary) }
+                } else { HStack { ProgressView(); Text(s.text(texts, "progress.\(s.action)") ?? s.text(texts, "step.\(s.step).description") ?? "Home Assistant travaille…") } }
+            }
+            .task(id: s.id + s.step) { await follow(s) }
         case .aborted(let r): Section { Label(s.text(texts, "abort.\(r)") ?? "Ajout arrêté (\(r.replacingOccurrences(of: "_", with: " "))).", systemImage: "info.circle"); Button("Fermer", action: close) }
         case .done: done
         }
@@ -227,6 +236,18 @@ private struct FlowView: View {
 
     private func begin() { run { if let resume { try await home.resumeFlow(resume) } else { try await home.startFlow(handler) } } }
     private func reload(_ s: FlowStep) { run { try await home.resumeFlow(s.id) } }
+    /// Suit une étape en cours sans bloquer l'écran, jusqu'à la suivante.
+    private func follow(_ s: FlowStep) async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, step?.id == s.id, step?.step == s.step else { return }
+            do {
+                let n = try await home.resumeFlow(s.id)
+                if case .progress = n.kind, n.step == s.step, n.login == s.login { continue }
+                login = false; show(n)
+            } catch HAError.http(404) { error = "L'ajout a expiré. Recommence."; return } catch {}
+        }
+    }
     private func submit(_ s: FlowStep) {
         var d: [String: JSON] = [:]
         for f in s.fields {
@@ -245,12 +266,14 @@ private struct FlowView: View {
         Task {
             defer { busy = false }
             do {
-                let n = try await w()
-                if case .done = n.kind { finished = true } else if case .aborted = n.kind { finished = true }
-                // Après une erreur de saisie, on garde ce qui a été tapé.
-                if n.step != step?.step || n.id != step?.id { values = Dictionary(n.fields.filter { !$0.initial.isNull && $0.initial.text != "" || !$0.initial.array.isEmpty }.map { ($0.name, $0.initial) }, uniquingKeysWith: { $1 }) }
-                step = n
+                show(try await w())
             } catch { self.error = error.localizedDescription }
         }
+    }
+    private func show(_ n: FlowStep) {
+        if case .done = n.kind { finished = true } else if case .aborted = n.kind { finished = true }
+        // Après une erreur de saisie, on garde ce qui a été tapé.
+        if n.step != step?.step || n.id != step?.id { values = Dictionary(n.fields.filter { !$0.initial.isNull && $0.initial.text != "" || !$0.initial.array.isEmpty }.map { ($0.name, $0.initial) }, uniquingKeysWith: { $1 }) }
+        step = n
     }
 }

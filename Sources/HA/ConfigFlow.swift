@@ -20,6 +20,8 @@ struct FlowStep: Sendable {
     let fields: [Field]
     let errors: [String: String]
     let placeholders: [String: String]
+    /// Ce que Home Assistant attend pendant une étape « progress ».
+    let action: String
 
     init(_ j: JSON) {
         id = j["flow_id"].string ?? ""
@@ -27,6 +29,7 @@ struct FlowStep: Sendable {
         handler = h
         step = j["step_id"].string ?? ""
         placeholders = j["description_placeholders"].object.mapValues(\.text)
+        action = j["progress_action"].string ?? ""
         errors = j["errors"].object.compactMapValues(\.string)
         fields = j["type"].string == "form" ? j["data_schema"].array.flatMap(Self.fields) : []
         switch j["type"].string {
@@ -81,6 +84,15 @@ struct FlowStep: Sendable {
 
     /// Un champ obligatoire que l'app ne sait pas afficher : mieux vaut finir dans Home Assistant.
     var needsBrowser: Bool { fields.contains { $0.kind == .unsupported && $0.required && $0.initial.isNull } }
+
+    /// Page de connexion glissée dans le texte d'une étape, comme le fait l'extension Xiaomi Home.
+    var login: URL? {
+        for v in placeholders.values {
+            guard let r = v.range(of: #"href="[^"]+""#, options: .regularExpression) else { continue }
+            if let u = URL(string: v[r].dropFirst(6).dropLast().replacingOccurrences(of: "&amp;", with: "&")), u.scheme == "https" { return u }
+        }
+        return nil
+    }
 
     /// Textes français de l'intégration, avec leurs valeurs insérées.
     func text(_ t: [String: String], _ path: String) -> String? {

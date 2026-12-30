@@ -222,4 +222,15 @@ final class UnitTests: XCTestCase {
 @MainActor func until(_ s: Double = 15, _ line: UInt = #line, _ test: () -> Bool) async throws {
     let end = Date().addingTimeInterval(s)
     while !test() { if Date() > end { XCTFail("délai dépassé", line: line); throw HAError.timeout }; try await Task.sleep(for: .milliseconds(50)) }
+
+    func testXiaomiLoginComesBackToTheServer() throws {
+        let s = FlowStep(["type": "progress", "flow_id": "f", "handler": "xiaomi_home", "step_id": "oauth", "progress_action": "oauth",
+                          "description_placeholders": ["link_left": "<a href=\"https://account.xiaomi.com/oauth2/authorize?a=1&state=2\" target=\"_blank\">", "link_right": "</a>"]])
+        XCTAssertEqual(s.login?.absoluteString, "https://account.xiaomi.com/oauth2/authorize?a=1&state=2")
+        let server = URL(string: "http://192.168.1.20")!
+        func back(_ u: String) -> String? { LoginPage.comeback(URL(string: u)!, server: server)?.absoluteString }
+        XCTAssertEqual(back("http://homeassistant.local:8123/api/webhook/12?code=a%2Bb&state=2"), "http://192.168.1.20/api/webhook/12?code=a%2Bb&state=2")
+        XCTAssertNil(back("https://account.xiaomi.com/api/webhook/12"))
+        XCTAssertNil(back("http://homeassistant.local:8123/lovelace"))
+    }
 }
