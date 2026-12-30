@@ -6,6 +6,11 @@ struct DeviceTile: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let device: Device
     var open: (Device) -> Void
+    #if os(macOS)
+    @ScaledMetric(relativeTo: .subheadline) private var height = 134.0
+    #else
+    @ScaledMetric(relativeTo: .subheadline) private var height = 148.0
+    #endif
     private var e: Entity { device.primary }
     private var on: Bool { e.isOn }
     private var color: Color { device.kind == .light && on ? e.glow : device.kind.tint }
@@ -37,13 +42,15 @@ struct DeviceTile: View {
                 Spacer()
                 if !e.isAvailable { Image(systemName: "wifi.slash").font(.footnote).foregroundStyle(.secondary) }
             }
+            Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 2) {
                 Text(device.name).font(.subheadline.weight(.semibold)).lineLimit(2, reservesSpace: false)
                 Text(detail).font(.footnote.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1).contentTransition(.numericText())
             }
         }
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
+        // Toutes les cartes ont la hauteur d'un nom sur deux lignes : une rangée reste bien droite.
+        .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
         .background {
             RoundedRectangle(cornerRadius: 24).fill(Color.tile)
             RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.14), lineWidth: 0.8)
