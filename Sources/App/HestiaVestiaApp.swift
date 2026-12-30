@@ -139,7 +139,7 @@ final class Session {
 }
 
 @main
-struct LogisApp: App {
+struct HestiaVestiaApp: App {
     @State private var session = Session.shared
     @Environment(\.scenePhase) private var phase
 
@@ -183,7 +183,7 @@ struct LogisApp: App {
         Settings {
             if let h = session.home { NavigationStack { SettingsView() }.environment(h).environment(session).environment(\.locale, Labels.fr).frame(width: 560, height: 680) }
         }
-        MenuBarExtra("Logis", systemImage: "house.fill") {
+        MenuBarExtra("HestiaVestia", systemImage: "house.fill") {
             if let h = session.home { MenuBarPanel().environment(h).environment(\.locale, Labels.fr) } else { SignedOutPanel() }
         }
         .menuBarExtraStyle(.window)
@@ -354,7 +354,7 @@ private struct LoadingView: View {
         // Lancée avec la session : elle s'occupe du serveur sans ouvrir de fenêtre.
         let e = NSAppleEventManager.shared().currentAppleEvent
         if e?.eventID == kAEOpenApplication, e?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem { NSApp.hide(nil) }
-        SelfUpdate.start(repo: "TmzVQS/Logis")
+        SelfUpdate.start(repo: "TmzVQS/HestiaVestia")
         ServerKeeper.shared.begin()
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
@@ -364,8 +364,8 @@ private struct SignedOutPanel: View {
     @Environment(\.openWindow) private var openWindow
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Ouvre Logis pour te connecter.")
-            HStack { Button("Ouvrir Logis") { openWindow(id: "main"); NSApp.activate() }; Spacer(); Button("Quitter") { NSApp.terminate(nil) } }.buttonStyle(.borderless)
+            Text("Ouvre HestiaVestia pour te connecter.")
+            HStack { Button("Ouvrir HestiaVestia") { openWindow(id: "main"); NSApp.activate() }; Spacer(); Button("Quitter") { NSApp.terminate(nil) } }.buttonStyle(.borderless)
         }.padding(14).frame(width: 280)
     }
 }
@@ -391,7 +391,7 @@ private struct MenuBarPanel: View {
             }
             Divider().padding(.vertical, 4)
             HStack {
-                Button("Ouvrir Logis") {
+                Button("Ouvrir HestiaVestia") {
                     if let w = NSApp.windows.first(where: { $0.canBecomeMain && $0.identifier?.rawValue.hasPrefix("main") == true }) { w.makeKeyAndOrderFront(nil) } else { openWindow(id: "main") }
                     NSApp.activate()
                 }

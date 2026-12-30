@@ -114,7 +114,7 @@ struct FlowStep: Sendable {
         return (t.trimmingCharacters(in: .whitespacesAndNewlines), image)
     }
 
-    /// Logis écrit lui-même les noms et place le robot et sa base : sur l'image, ils feraient double emploi.
+    /// HestiaVestia écrit lui-même les noms et place le robot et sa base : sur l'image, ils feraient double emploi.
     static func tidyMap(_ hidden: JSON) -> JSON {
         let mine = ["icon", "name", "name_background", "order", "suction_level", "water_volume", "cleaning_times", "cleaning_mode", "mopping_mode", "charger", "robot"]
         let old = hidden.strings

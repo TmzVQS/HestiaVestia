@@ -1,5 +1,5 @@
 #if os(macOS)
-// SelfUpdate.swift (version de Logis : textes au tutoiement, app Mac seulement) — met l'app à jour depuis ses releases GitHub.
+// SelfUpdate.swift (version de HestiaVestia : textes au tutoiement, app Mac seulement) — met l'app à jour depuis ses releases GitHub.
 //
 // Le même fichier vit dans Biblifilm, Biblijeu, Atelier NX et Recomps : une
 // correction faite ici se reporte dans les trois autres.

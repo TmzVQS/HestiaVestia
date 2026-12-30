@@ -1,7 +1,7 @@
 import XCTest
 import CoreImage
 import CoreLocation
-@testable import Logis
+@testable import HestiaVestia
 
 final class UnitTests: XCTestCase {
     func testAddresses() {
@@ -85,7 +85,7 @@ final class UnitTests: XCTestCase {
     /// Remplace une ancienne copie de l'app par la dernière version publiée, comme le fait le bouton « Mettre à jour ».
     func testSelfUpdate() async throws {
         guard let p = ProcessInfo.processInfo.environment["LOGIS_OLD_APP"] else { throw XCTSkip("à la demande") }
-        let app = URL(filePath: p), r = try await SelfUpdate.latest(repo: "TmzVQS/Logis")
+        let app = URL(filePath: p), r = try await SelfUpdate.latest(repo: "TmzVQS/HestiaVestia")
         XCTAssertTrue(SelfUpdate.isNewer(r.version, than: "1.0.5"))
         try await SelfUpdate.install(r, replacing: app)
         let v = NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String; XCTAssertEqual(v, r.version)
@@ -104,7 +104,7 @@ final class UnitTests: XCTestCase {
         try await Tool.unxz(URL(filePath: p), to: out)
         let mine = try await Tool.sha256(out), ref = try await Tool.sha256(URL(filePath: ProcessInfo.processInfo.environment["LOGIS_QCOW"]!)); XCTAssertEqual(mine, ref)
         // Petit fichier réel, puis empreinte fausse : refusé et effacé.
-        let small = try await Download.github("TmzVQS/Logis", tag: "v1.0.0", name: "Logis-mac.zip"), f = FileManager.default.temporaryDirectory.appending(path: "logis-test.zip")
+        let small = try await Download.github("TmzVQS/HestiaVestia", tag: "v1.0.0", name: "Logis-mac.zip"), f = FileManager.default.temporaryDirectory.appending(path: "logis-test.zip")
         try await Download.fetch(small, to: f) { _ in }; XCTAssertTrue(FileManager.default.fileExists(atPath: f.path)); try FileManager.default.removeItem(at: f)
         do { try await Download.fetch(.init(url: small.url, sha256: "00", size: 0), to: f) { _ in }; XCTFail() } catch {}
         XCTAssertFalse(FileManager.default.fileExists(atPath: f.path))

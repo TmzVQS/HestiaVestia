@@ -1,5 +1,5 @@
 import XCTest
-@testable import Logis
+@testable import HestiaVestia
 
 /// Contre un Home Assistant OS tout neuf, sans compte. LOGIS_HAOS : adresse d'un port 8123 qui redirige, comme sur un vrai serveur.
 final class NewServerTests: XCTestCase {
@@ -74,7 +74,7 @@ final class NewServerTests: XCTestCase {
         guard case .login = s else { return XCTFail("\(s)") }
     }
 
-    /// Revient à une ancienne version, puis met à jour depuis Logis, sauvegarde comprise.
+    /// Revient à une ancienne version, puis met à jour depuis HestiaVestia, sauvegarde comprise.
     @MainActor func test5UpdatesHomeAssistant() async throws {
         let (h, _) = try await signIn()
         do { _ = try await h.supervisor("post", "/core/update", ["version": "2026.12.3"], patience: 1200) } catch HAError.disconnected {} catch HAError.timeout {}

@@ -1,0 +1,736 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0210ED63CF40A19589C536B6 /* People.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4A95067DC20718922B871F8 /* People.swift */; };
+		05369BE64186BE4991B9342F /* HestiaVestiaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBC203577F1C80F283331371 /* HestiaVestiaApp.swift */; };
+		06A8376C0A530BDA4FBADCA1 /* Discovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06AFE178C487C4584074A959 /* Discovery.swift */; };
+		0CAFC46DFFFDA96C72B8527D /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C44B8E79DF1FEC069F83ED /* PlanView.swift */; };
+		0CFF0F71CFE090FD2BC59CBF /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69DF103777835B73806F2CB9 /* Tools.swift */; };
+		18D601B26479CA637C6E9190 /* Vault.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1AE0372A760DCF598C692F /* Vault.swift */; };
+		1BC46EB092EF2A44C41404CB /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE8DDA8E1F6A07F94829DB6 /* Theme.swift */; };
+		24C876AA47F6CF00A7CED68A /* MoveHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B96011F5E999B44EAF43638 /* MoveHome.swift */; };
+		283351D2D81AB16204C172A4 /* MoreControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = C736C3E7A4860CF4AA8DC1F3 /* MoreControls.swift */; };
+		2C6F525768841207A1BF1A9A /* Labels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1A59EF037BB49C66CE205C /* Labels.swift */; };
+		2DEE02FBE95C597816191B73 /* VacuumMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112585FBB8D20EFB894BDBB3 /* VacuumMap.swift */; };
+		2E660E94B4FC548BB3C055B8 /* PeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A8EFA3572CFCE79453C102 /* PeopleView.swift */; };
+		2FD659F7052DC0AE9478E866 /* Insights.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CA5B4F33213EF8F6EE58A10 /* Insights.swift */; };
+		3125F6475F7066E0515CD9F4 /* HABackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3685A52BACAB93FB3F54CF2 /* HABackend.swift */; };
+		351EC2642DBE827F8C206471 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 530F867B14B5346D7220CCAA /* Intents.swift */; };
+		3A0A794366D70C9C9D73DE3F /* Alerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 759653D68D5831472A227817 /* Alerts.swift */; };
+		3C61E003315CA01B7837F0A8 /* UpdatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F2D038634F330A96973F245 /* UpdatesView.swift */; };
+		439B0F5D4BDA5E76634C5B1B /* Server.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B79A24E2BB3080F9DB551D9 /* Server.swift */; };
+		45260247DAE2E5D4D9E5D91D /* RobotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF23F6120A1AE29679845F22 /* RobotView.swift */; };
+		463A1B1600613AD4C8785193 /* EnergyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E05895FAA721A4FCB01E77C /* EnergyView.swift */; };
+		474610648AC6F48F5A916D69 /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5333D18AC7D130246FCE2B49 /* PairingView.swift */; };
+		49921E5C6D374BFF8FE92344 /* Entity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D381403DBD17EE9CCEC5CD06 /* Entity.swift */; };
+		66E7713640C856626CB10119 /* HAClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E048416C9B44C1109B0777C /* HAClient.swift */; };
+		6C1FF3037114CB94785AB58A /* HASetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291CACEFD66A575DB6E1D978 /* HASetup.swift */; };
+		738E11B8A2AA95B6E11AFC5D /* LoginPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32BFF7A474DCB4CDD135085D /* LoginPage.swift */; };
+		73DAAD7866C3CA16ADE0D18B /* AccountSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100E22FF92F8F672C41DDEBF /* AccountSection.swift */; };
+		76845D41AED1E0AB1E63D74A /* Home.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A26D7E9083B60EE73480066 /* Home.swift */; };
+		76E538F4B9036FF9EE644121 /* RoomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED7443C338011705F3DAF7C2 /* RoomView.swift */; };
+		7708ADE681C534F97CBF61AE /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0424D2B63523E4D88E307AD /* SetupView.swift */; };
+		793714ADC430E5A8D479818A /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82ED3A5E9B40A64812D70C00 /* HomeView.swift */; };
+		7E0BCBD4F2234A35CBCCE904 /* SecretField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89B8EAAF9C526934DB0CACDC /* SecretField.swift */; };
+		8A3931C4A29FC92B6609DF55 /* BackupsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D38A1249A9D64F8DF89712AB /* BackupsView.swift */; };
+		8A7DD32B56606C9942B32D84 /* NewServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36F8F7C5BA548C8F06D92C22 /* NewServerTests.swift */; };
+		8DED0D51FB5854A4ADAB5575 /* History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 562B7916F4D0324014110196 /* History.swift */; };
+		8E422938EBF2E1E63033BDDD /* AirView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46FA0720E0815D5C67A62A70 /* AirView.swift */; };
+		908326D3966115E7BA99558E /* Energy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DBFCF6293111AFF422A1757 /* Energy.swift */; };
+		9518E0913F61E1177B74DE65 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6A4CFBD829A21FF231B77C /* SettingsView.swift */; };
+		995FB5DE18C0B75CF91D7B58 /* JSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CFD40DB7B0282BC18CF5324 /* JSON.swift */; };
+		9961F02BB372890E27EDC3D5 /* DeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C4EAD0C5AFBB2D026AE5A3E /* DeviceView.swift */; };
+		9B2626B4352A27B5293C36F4 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC21FD0B183C2AFF0CCE947D /* Catalog.swift */; };
+		A092995DFC66186928EC3ED7 /* Pairing.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEFDFD984C10E36BC384BA14 /* Pairing.swift */; };
+		A4C6652C08B456F17354B350 /* Robot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71224E4FB6106176C847595F /* Robot.swift */; };
+		A98826FD4A8201FD4288DA2E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 978CDC81473B2466B983ACEB /* Assets.xcassets */; };
+		ABD83D0972C62816037C4206 /* Presence.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE25C00C7154E200664FC91F /* Presence.swift */; };
+		ACC8F37C7CDF0B20C40F4642 /* ConfigFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D21180E4ED4A9DAEB1CA782 /* ConfigFlow.swift */; };
+		B7C0F141653B10F3C4BF285F /* UnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDF84B015CC39BC24A7B1DEB /* UnitTests.swift */; };
+		BA8E01240977CDAA5C5F5820 /* AppVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C5DDF3746757D906B15129 /* AppVersion.swift */; };
+		BDC61A3F4ABEFBF0E1E24994 /* Backups.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A59C73BF5CF276E7612D81E /* Backups.swift */; };
+		C8D9D0671F69C75E8F545918 /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF8F162FED4CD77BEC7095B /* Prefs.swift */; };
+		D15EF529FD16D5B40FDA27ED /* SelfUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 315FB1FAA317EC7EA48D8C02 /* SelfUpdate.swift */; };
+		D1913E3BCA2C72F270181AEC /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 618C8F0AE74B9DFB7D914F55 /* WelcomeView.swift */; };
+		D1A4012B7BB1F4B84514D89E /* ServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13679A1BEB150DE0EC5A8793 /* ServerTests.swift */; };
+		D2CCFE3D40B568E05C29FAC3 /* ScenariosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23CCCC95C1C1FBE685F62B7 /* ScenariosView.swift */; };
+		DE3DCE06BD4DF9A94D8F7139 /* MapEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23C1384E54508743B8C0D14 /* MapEditor.swift */; };
+		E054905F51DE4DA3342CB77D /* CareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9414BEF41CC2C8205805ABBC /* CareView.swift */; };
+		E5325EC8819D3057FE2EF9FA /* AddDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D02B292C03967D55CA13C0A6 /* AddDeviceView.swift */; };
+		EA0D3E805524E55A4EAF8069 /* DeviceTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5FC7727F5093F944FBCF5AA /* DeviceTile.swift */; };
+		EC2725FC3809459F018FF067 /* MacServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6731286F49401847CC2E0639 /* MacServer.swift */; };
+		F2C3D503551EE7237063EAD8 /* MacServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59789268D16AFF0FD9EEC83E /* MacServerView.swift */; };
+		F5E17703488306A57A76566B /* DemoBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62BFD92FC11F4CFB074069D3 /* DemoBackend.swift */; };
+		F8EC71C376C507C2B43AFE27 /* Scenario.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CE03A6A8443D86DBF83CC74 /* Scenario.swift */; };
+		F9D990C9E64A19982F9DF760 /* SpeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F61B09C7999AD2EBC944CF5 /* SpeedTests.swift */; };
+		FF5A84E0875E114B2272FDDB /* HAAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A4395BA4A345FED3736631C /* HAAuth.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A67BCD231A5BEB2E9A5B7FE9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 044510311954BA3BDF2F06DF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C70628D8B9C20A62F440F9D0;
+			remoteInfo = HestiaVestia;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		010DA59A78C42CB47D9778FB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		06AFE178C487C4584074A959 /* Discovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Discovery.swift; sourceTree = "<group>"; };
+		0CFD40DB7B0282BC18CF5324 /* JSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSON.swift; sourceTree = "<group>"; };
+		0DF8F162FED4CD77BEC7095B /* Prefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Prefs.swift; sourceTree = "<group>"; };
+		0E05895FAA721A4FCB01E77C /* EnergyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyView.swift; sourceTree = "<group>"; };
+		100E22FF92F8F672C41DDEBF /* AccountSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSection.swift; sourceTree = "<group>"; };
+		112585FBB8D20EFB894BDBB3 /* VacuumMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VacuumMap.swift; sourceTree = "<group>"; };
+		13679A1BEB150DE0EC5A8793 /* ServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerTests.swift; sourceTree = "<group>"; };
+		1D21180E4ED4A9DAEB1CA782 /* ConfigFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigFlow.swift; sourceTree = "<group>"; };
+		1E048416C9B44C1109B0777C /* HAClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HAClient.swift; sourceTree = "<group>"; };
+		291CACEFD66A575DB6E1D978 /* HASetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HASetup.swift; sourceTree = "<group>"; };
+		2B79A24E2BB3080F9DB551D9 /* Server.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Server.swift; sourceTree = "<group>"; };
+		2F61B09C7999AD2EBC944CF5 /* SpeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedTests.swift; sourceTree = "<group>"; };
+		315FB1FAA317EC7EA48D8C02 /* SelfUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfUpdate.swift; sourceTree = "<group>"; };
+		32BFF7A474DCB4CDD135085D /* LoginPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginPage.swift; sourceTree = "<group>"; };
+		36F8F7C5BA548C8F06D92C22 /* NewServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewServerTests.swift; sourceTree = "<group>"; };
+		46FA0720E0815D5C67A62A70 /* AirView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirView.swift; sourceTree = "<group>"; };
+		4A4395BA4A345FED3736631C /* HAAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HAAuth.swift; sourceTree = "<group>"; };
+		4E6A4CFBD829A21FF231B77C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		530F867B14B5346D7220CCAA /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
+		5333D18AC7D130246FCE2B49 /* PairingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingView.swift; sourceTree = "<group>"; };
+		557344EF7487048475770A60 /* HestiaVestia.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HestiaVestia.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		562B7916F4D0324014110196 /* History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = History.swift; sourceTree = "<group>"; };
+		59789268D16AFF0FD9EEC83E /* MacServerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacServerView.swift; sourceTree = "<group>"; };
+		618C8F0AE74B9DFB7D914F55 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
+		62BFD92FC11F4CFB074069D3 /* DemoBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoBackend.swift; sourceTree = "<group>"; };
+		6731286F49401847CC2E0639 /* MacServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacServer.swift; sourceTree = "<group>"; };
+		69DF103777835B73806F2CB9 /* Tools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tools.swift; sourceTree = "<group>"; };
+		6CE03A6A8443D86DBF83CC74 /* Scenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scenario.swift; sourceTree = "<group>"; };
+		71224E4FB6106176C847595F /* Robot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Robot.swift; sourceTree = "<group>"; };
+		759653D68D5831472A227817 /* Alerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Alerts.swift; sourceTree = "<group>"; };
+		7C4EAD0C5AFBB2D026AE5A3E /* DeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceView.swift; sourceTree = "<group>"; };
+		82ED3A5E9B40A64812D70C00 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		89B8EAAF9C526934DB0CACDC /* SecretField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecretField.swift; sourceTree = "<group>"; };
+		8A26D7E9083B60EE73480066 /* Home.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Home.swift; sourceTree = "<group>"; };
+		8AE8DDA8E1F6A07F94829DB6 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		9414BEF41CC2C8205805ABBC /* CareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CareView.swift; sourceTree = "<group>"; };
+		978CDC81473B2466B983ACEB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9A1A59EF037BB49C66CE205C /* Labels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Labels.swift; sourceTree = "<group>"; };
+		9A59C73BF5CF276E7612D81E /* Backups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backups.swift; sourceTree = "<group>"; };
+		9B96011F5E999B44EAF43638 /* MoveHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveHome.swift; sourceTree = "<group>"; };
+		9CA5B4F33213EF8F6EE58A10 /* Insights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Insights.swift; sourceTree = "<group>"; };
+		9DBFCF6293111AFF422A1757 /* Energy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Energy.swift; sourceTree = "<group>"; };
+		9F2D038634F330A96973F245 /* UpdatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesView.swift; sourceTree = "<group>"; };
+		A0A8EFA3572CFCE79453C102 /* PeopleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleView.swift; sourceTree = "<group>"; };
+		A23C1384E54508743B8C0D14 /* MapEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapEditor.swift; sourceTree = "<group>"; };
+		A58F31065ECA3FAD6BA49892 /* HestiaVestiaTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HestiaVestiaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AC21FD0B183C2AFF0CCE947D /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		B1C5DDF3746757D906B15129 /* AppVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersion.swift; sourceTree = "<group>"; };
+		B23CCCC95C1C1FBE685F62B7 /* ScenariosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenariosView.swift; sourceTree = "<group>"; };
+		B4A95067DC20718922B871F8 /* People.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = People.swift; sourceTree = "<group>"; };
+		B5FC7727F5093F944FBCF5AA /* DeviceTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceTile.swift; sourceTree = "<group>"; };
+		BB1AE0372A760DCF598C692F /* Vault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vault.swift; sourceTree = "<group>"; };
+		BBC203577F1C80F283331371 /* HestiaVestiaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HestiaVestiaApp.swift; sourceTree = "<group>"; };
+		C4C44B8E79DF1FEC069F83ED /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
+		C736C3E7A4860CF4AA8DC1F3 /* MoreControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreControls.swift; sourceTree = "<group>"; };
+		D02B292C03967D55CA13C0A6 /* AddDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceView.swift; sourceTree = "<group>"; };
+		D381403DBD17EE9CCEC5CD06 /* Entity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entity.swift; sourceTree = "<group>"; };
+		D38A1249A9D64F8DF89712AB /* BackupsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupsView.swift; sourceTree = "<group>"; };
+		DA0ED5E93392A8B996E92E94 /* HestiaVestia-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "HestiaVestia-macOS.entitlements"; sourceTree = "<group>"; };
+		DE25C00C7154E200664FC91F /* Presence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presence.swift; sourceTree = "<group>"; };
+		E0424D2B63523E4D88E307AD /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		E3685A52BACAB93FB3F54CF2 /* HABackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HABackend.swift; sourceTree = "<group>"; };
+		ED7443C338011705F3DAF7C2 /* RoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomView.swift; sourceTree = "<group>"; };
+		EDF84B015CC39BC24A7B1DEB /* UnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitTests.swift; sourceTree = "<group>"; };
+		EEFDFD984C10E36BC384BA14 /* Pairing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pairing.swift; sourceTree = "<group>"; };
+		FF23F6120A1AE29679845F22 /* RobotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RobotView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		3B7B585B331802E063214237 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				100E22FF92F8F672C41DDEBF /* AccountSection.swift */,
+				D02B292C03967D55CA13C0A6 /* AddDeviceView.swift */,
+				46FA0720E0815D5C67A62A70 /* AirView.swift */,
+				D38A1249A9D64F8DF89712AB /* BackupsView.swift */,
+				9414BEF41CC2C8205805ABBC /* CareView.swift */,
+				B5FC7727F5093F944FBCF5AA /* DeviceTile.swift */,
+				7C4EAD0C5AFBB2D026AE5A3E /* DeviceView.swift */,
+				0E05895FAA721A4FCB01E77C /* EnergyView.swift */,
+				82ED3A5E9B40A64812D70C00 /* HomeView.swift */,
+				32BFF7A474DCB4CDD135085D /* LoginPage.swift */,
+				A23C1384E54508743B8C0D14 /* MapEditor.swift */,
+				C736C3E7A4860CF4AA8DC1F3 /* MoreControls.swift */,
+				5333D18AC7D130246FCE2B49 /* PairingView.swift */,
+				A0A8EFA3572CFCE79453C102 /* PeopleView.swift */,
+				C4C44B8E79DF1FEC069F83ED /* PlanView.swift */,
+				FF23F6120A1AE29679845F22 /* RobotView.swift */,
+				ED7443C338011705F3DAF7C2 /* RoomView.swift */,
+				B23CCCC95C1C1FBE685F62B7 /* ScenariosView.swift */,
+				89B8EAAF9C526934DB0CACDC /* SecretField.swift */,
+				4E6A4CFBD829A21FF231B77C /* SettingsView.swift */,
+				E0424D2B63523E4D88E307AD /* SetupView.swift */,
+				8AE8DDA8E1F6A07F94829DB6 /* Theme.swift */,
+				9F2D038634F330A96973F245 /* UpdatesView.swift */,
+				618C8F0AE74B9DFB7D914F55 /* WelcomeView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		3CFC2AD4EB314320DDA7095D /* HA */ = {
+			isa = PBXGroup;
+			children = (
+				1D21180E4ED4A9DAEB1CA782 /* ConfigFlow.swift */,
+				62BFD92FC11F4CFB074069D3 /* DemoBackend.swift */,
+				06AFE178C487C4584074A959 /* Discovery.swift */,
+				4A4395BA4A345FED3736631C /* HAAuth.swift */,
+				E3685A52BACAB93FB3F54CF2 /* HABackend.swift */,
+				1E048416C9B44C1109B0777C /* HAClient.swift */,
+				291CACEFD66A575DB6E1D978 /* HASetup.swift */,
+				0CFD40DB7B0282BC18CF5324 /* JSON.swift */,
+				EEFDFD984C10E36BC384BA14 /* Pairing.swift */,
+				BB1AE0372A760DCF598C692F /* Vault.swift */,
+			);
+			path = HA;
+			sourceTree = "<group>";
+		};
+		783905AEB9081D03E2796B7B /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				7EA2F8339A13B9F571EE4922 /* App */,
+				7F7EB82B9E2C6182DB12A445 /* Domain */,
+				3CFC2AD4EB314320DDA7095D /* HA */,
+				DD1C59671312F74AEB3626B8 /* Mac */,
+				3B7B585B331802E063214237 /* Views */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		7EA2F8339A13B9F571EE4922 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				BBC203577F1C80F283331371 /* HestiaVestiaApp.swift */,
+				530F867B14B5346D7220CCAA /* Intents.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		7F7EB82B9E2C6182DB12A445 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				759653D68D5831472A227817 /* Alerts.swift */,
+				B1C5DDF3746757D906B15129 /* AppVersion.swift */,
+				9A59C73BF5CF276E7612D81E /* Backups.swift */,
+				AC21FD0B183C2AFF0CCE947D /* Catalog.swift */,
+				9DBFCF6293111AFF422A1757 /* Energy.swift */,
+				D381403DBD17EE9CCEC5CD06 /* Entity.swift */,
+				562B7916F4D0324014110196 /* History.swift */,
+				8A26D7E9083B60EE73480066 /* Home.swift */,
+				9CA5B4F33213EF8F6EE58A10 /* Insights.swift */,
+				9A1A59EF037BB49C66CE205C /* Labels.swift */,
+				B4A95067DC20718922B871F8 /* People.swift */,
+				0DF8F162FED4CD77BEC7095B /* Prefs.swift */,
+				DE25C00C7154E200664FC91F /* Presence.swift */,
+				71224E4FB6106176C847595F /* Robot.swift */,
+				6CE03A6A8443D86DBF83CC74 /* Scenario.swift */,
+				2B79A24E2BB3080F9DB551D9 /* Server.swift */,
+				112585FBB8D20EFB894BDBB3 /* VacuumMap.swift */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		C1288B25DF6670C22C57A953 = {
+			isa = PBXGroup;
+			children = (
+				E0774221F61986A2A8002F30 /* Resources */,
+				783905AEB9081D03E2796B7B /* Sources */,
+				F652CB411A2142C0D72C50C9 /* Tests */,
+				CC5AFAA315AEBA512BB52C03 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CC5AFAA315AEBA512BB52C03 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				557344EF7487048475770A60 /* HestiaVestia.app */,
+				A58F31065ECA3FAD6BA49892 /* HestiaVestiaTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		DD1C59671312F74AEB3626B8 /* Mac */ = {
+			isa = PBXGroup;
+			children = (
+				6731286F49401847CC2E0639 /* MacServer.swift */,
+				59789268D16AFF0FD9EEC83E /* MacServerView.swift */,
+				9B96011F5E999B44EAF43638 /* MoveHome.swift */,
+				315FB1FAA317EC7EA48D8C02 /* SelfUpdate.swift */,
+				69DF103777835B73806F2CB9 /* Tools.swift */,
+			);
+			path = Mac;
+			sourceTree = "<group>";
+		};
+		E0774221F61986A2A8002F30 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				978CDC81473B2466B983ACEB /* Assets.xcassets */,
+				DA0ED5E93392A8B996E92E94 /* HestiaVestia-macOS.entitlements */,
+				010DA59A78C42CB47D9778FB /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		F652CB411A2142C0D72C50C9 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				36F8F7C5BA548C8F06D92C22 /* NewServerTests.swift */,
+				13679A1BEB150DE0EC5A8793 /* ServerTests.swift */,
+				2F61B09C7999AD2EBC944CF5 /* SpeedTests.swift */,
+				EDF84B015CC39BC24A7B1DEB /* UnitTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C70628D8B9C20A62F440F9D0 /* HestiaVestia */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 37F11E31F10C17CA44130984 /* Build configuration list for PBXNativeTarget "HestiaVestia" */;
+			buildPhases = (
+				B7738E57594A3D217A88515F /* Sources */,
+				6F0156C662CD88EC226A0E9F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HestiaVestia;
+			packageProductDependencies = (
+			);
+			productName = HestiaVestia;
+			productReference = 557344EF7487048475770A60 /* HestiaVestia.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FA23DB6E0326FDF1F74F9A14 /* HestiaVestiaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 133CF4C6AB17C2404077FE4F /* Build configuration list for PBXNativeTarget "HestiaVestiaTests" */;
+			buildPhases = (
+				439ECD2760BE32D097A1EE8E /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				688080AF07D62F4E8CE798D9 /* PBXTargetDependency */,
+			);
+			name = HestiaVestiaTests;
+			packageProductDependencies = (
+			);
+			productName = HestiaVestiaTests;
+			productReference = A58F31065ECA3FAD6BA49892 /* HestiaVestiaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		044510311954BA3BDF2F06DF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					C70628D8B9C20A62F440F9D0 = {
+						ProvisioningStyle = Automatic;
+					};
+					FA23DB6E0326FDF1F74F9A14 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = A7D3F044805AE35FD47534DD /* Build configuration list for PBXProject "HestiaVestia" */;
+			developmentRegion = fr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				fr,
+			);
+			mainGroup = C1288B25DF6670C22C57A953;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = CC5AFAA315AEBA512BB52C03 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C70628D8B9C20A62F440F9D0 /* HestiaVestia */,
+				FA23DB6E0326FDF1F74F9A14 /* HestiaVestiaTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		6F0156C662CD88EC226A0E9F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A98826FD4A8201FD4288DA2E /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		439ECD2760BE32D097A1EE8E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8A7DD32B56606C9942B32D84 /* NewServerTests.swift in Sources */,
+				D1A4012B7BB1F4B84514D89E /* ServerTests.swift in Sources */,
+				F9D990C9E64A19982F9DF760 /* SpeedTests.swift in Sources */,
+				B7C0F141653B10F3C4BF285F /* UnitTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7738E57594A3D217A88515F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				73DAAD7866C3CA16ADE0D18B /* AccountSection.swift in Sources */,
+				E5325EC8819D3057FE2EF9FA /* AddDeviceView.swift in Sources */,
+				8E422938EBF2E1E63033BDDD /* AirView.swift in Sources */,
+				3A0A794366D70C9C9D73DE3F /* Alerts.swift in Sources */,
+				BA8E01240977CDAA5C5F5820 /* AppVersion.swift in Sources */,
+				BDC61A3F4ABEFBF0E1E24994 /* Backups.swift in Sources */,
+				8A3931C4A29FC92B6609DF55 /* BackupsView.swift in Sources */,
+				E054905F51DE4DA3342CB77D /* CareView.swift in Sources */,
+				9B2626B4352A27B5293C36F4 /* Catalog.swift in Sources */,
+				ACC8F37C7CDF0B20C40F4642 /* ConfigFlow.swift in Sources */,
+				F5E17703488306A57A76566B /* DemoBackend.swift in Sources */,
+				EA0D3E805524E55A4EAF8069 /* DeviceTile.swift in Sources */,
+				9961F02BB372890E27EDC3D5 /* DeviceView.swift in Sources */,
+				06A8376C0A530BDA4FBADCA1 /* Discovery.swift in Sources */,
+				908326D3966115E7BA99558E /* Energy.swift in Sources */,
+				463A1B1600613AD4C8785193 /* EnergyView.swift in Sources */,
+				49921E5C6D374BFF8FE92344 /* Entity.swift in Sources */,
+				FF5A84E0875E114B2272FDDB /* HAAuth.swift in Sources */,
+				3125F6475F7066E0515CD9F4 /* HABackend.swift in Sources */,
+				66E7713640C856626CB10119 /* HAClient.swift in Sources */,
+				6C1FF3037114CB94785AB58A /* HASetup.swift in Sources */,
+				05369BE64186BE4991B9342F /* HestiaVestiaApp.swift in Sources */,
+				8DED0D51FB5854A4ADAB5575 /* History.swift in Sources */,
+				76845D41AED1E0AB1E63D74A /* Home.swift in Sources */,
+				793714ADC430E5A8D479818A /* HomeView.swift in Sources */,
+				2FD659F7052DC0AE9478E866 /* Insights.swift in Sources */,
+				351EC2642DBE827F8C206471 /* Intents.swift in Sources */,
+				995FB5DE18C0B75CF91D7B58 /* JSON.swift in Sources */,
+				2C6F525768841207A1BF1A9A /* Labels.swift in Sources */,
+				738E11B8A2AA95B6E11AFC5D /* LoginPage.swift in Sources */,
+				EC2725FC3809459F018FF067 /* MacServer.swift in Sources */,
+				F2C3D503551EE7237063EAD8 /* MacServerView.swift in Sources */,
+				DE3DCE06BD4DF9A94D8F7139 /* MapEditor.swift in Sources */,
+				283351D2D81AB16204C172A4 /* MoreControls.swift in Sources */,
+				24C876AA47F6CF00A7CED68A /* MoveHome.swift in Sources */,
+				A092995DFC66186928EC3ED7 /* Pairing.swift in Sources */,
+				474610648AC6F48F5A916D69 /* PairingView.swift in Sources */,
+				0210ED63CF40A19589C536B6 /* People.swift in Sources */,
+				2E660E94B4FC548BB3C055B8 /* PeopleView.swift in Sources */,
+				0CAFC46DFFFDA96C72B8527D /* PlanView.swift in Sources */,
+				C8D9D0671F69C75E8F545918 /* Prefs.swift in Sources */,
+				ABD83D0972C62816037C4206 /* Presence.swift in Sources */,
+				A4C6652C08B456F17354B350 /* Robot.swift in Sources */,
+				45260247DAE2E5D4D9E5D91D /* RobotView.swift in Sources */,
+				76E538F4B9036FF9EE644121 /* RoomView.swift in Sources */,
+				F8EC71C376C507C2B43AFE27 /* Scenario.swift in Sources */,
+				D2CCFE3D40B568E05C29FAC3 /* ScenariosView.swift in Sources */,
+				7E0BCBD4F2234A35CBCCE904 /* SecretField.swift in Sources */,
+				D15EF529FD16D5B40FDA27ED /* SelfUpdate.swift in Sources */,
+				439B0F5D4BDA5E76634C5B1B /* Server.swift in Sources */,
+				9518E0913F61E1177B74DE65 /* SettingsView.swift in Sources */,
+				7708ADE681C534F97CBF61AE /* SetupView.swift in Sources */,
+				1BC46EB092EF2A44C41404CB /* Theme.swift in Sources */,
+				0CFF0F71CFE090FD2BC59CBF /* Tools.swift in Sources */,
+				3C61E003315CA01B7837F0A8 /* UpdatesView.swift in Sources */,
+				2DEE02FBE95C597816191B73 /* VacuumMap.swift in Sources */,
+				18D601B26479CA637C6E9190 /* Vault.swift in Sources */,
+				D1913E3BCA2C72F270181AEC /* WelcomeView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		688080AF07D62F4E8CE798D9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C70628D8B9C20A62F440F9D0 /* HestiaVestia */;
+			targetProxy = A67BCD231A5BEB2E9A5B7FE9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		139573ADEE4E68FEDCF136FD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Resources/HestiaVestia-macOS.entitlements";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tmzvqs.logis;
+				PRODUCT_NAME = HestiaVestia;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		3BBE04EADBC16A5F9C1D4F4C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Resources/HestiaVestia-macOS.entitlements";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tmzvqs.logis;
+				PRODUCT_NAME = HestiaVestia;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		96F85FE6ADE14B95CD2101E9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks @loader_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tmzvqs.HestiaVestiaTests;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HestiaVestia.app/HestiaVestia";
+				"TEST_HOST[sdk=iphone*]" = "$(BUILT_PRODUCTS_DIR)/HestiaVestia.app/HestiaVestia";
+				"TEST_HOST[sdk=macosx*]" = "$(BUILT_PRODUCTS_DIR)/HestiaVestia.app/Contents/MacOS/HestiaVestia";
+			};
+			name = Debug;
+		};
+		D1C8772EC472869FA8A3040F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 22;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 2.2.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E3EAC4C950EA6E915A3978B5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks @loader_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.tmzvqs.HestiaVestiaTests;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HestiaVestia.app/HestiaVestia";
+				"TEST_HOST[sdk=iphone*]" = "$(BUILT_PRODUCTS_DIR)/HestiaVestia.app/HestiaVestia";
+				"TEST_HOST[sdk=macosx*]" = "$(BUILT_PRODUCTS_DIR)/HestiaVestia.app/Contents/MacOS/HestiaVestia";
+			};
+			name = Release;
+		};
+		F240B21B2A5C02271C62261A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 22;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 2.2.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		133CF4C6AB17C2404077FE4F /* Build configuration list for PBXNativeTarget "HestiaVestiaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				96F85FE6ADE14B95CD2101E9 /* Debug */,
+				E3EAC4C950EA6E915A3978B5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		37F11E31F10C17CA44130984 /* Build configuration list for PBXNativeTarget "HestiaVestia" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				139573ADEE4E68FEDCF136FD /* Debug */,
+				3BBE04EADBC16A5F9C1D4F4C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A7D3F044805AE35FD47534DD /* Build configuration list for PBXProject "HestiaVestia" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1C8772EC472869FA8A3040F /* Debug */,
+				F240B21B2A5C02271C62261A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 044510311954BA3BDF2F06DF /* Project object */;
+}

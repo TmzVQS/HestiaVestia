@@ -1,16 +1,29 @@
-<p align="center"><img src="docs/icone.png" width="128" alt="Icône de Logis"></p>
-<h1 align="center">Logis</h1>
+<p align="center"><img src="docs/icone.png" width="128" alt="Icône de HestiaVestia"></p>
+<h1 align="center">HestiaVestia</h1>
 <p align="center">Ta maison sur iPhone, iPad et Mac, avec Home Assistant.</p>
-<p align="center"><a href="https://github.com/TmzVQS/Logis/releases/latest"><b>Télécharger</b></a> · <a href="docs/INSTALLATION.md">Guide d'installation</a></p>
+<p align="center"><a href="https://github.com/TmzVQS/HestiaVestia/releases/latest"><b>Télécharger</b></a> · <a href="docs/INSTALLATION.md">Guide d'installation</a></p>
 
-Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'appuie sur [Home Assistant](https://www.home-assistant.io), qui tourne chez toi. Aucun compte Logis, aucune publicité, aucun suivi.
+Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'appuie sur [Home Assistant](https://www.home-assistant.io), qui tourne chez toi. Aucun compte HestiaVestia, aucune publicité, aucun suivi.
 
-<p><img src="docs/maison.png" alt="Écran Maison" width="260"> <img src="docs/plan.png" alt="Plan de la maison" width="260"> <img src="docs/energie.png" alt="Consommation de la semaine" width="260"></p>
-<p><img src="docs/scenarios.png" alt="Liste des scénarios" width="260"> <img src="docs/editeur.png" alt="Éditeur de scénario" width="260"> <img src="docs/air.png" alt="Qualité de l'air" width="260"></p>
-<p><img src="docs/mac.png" alt="Logis sur Mac" width="800"></p>
+Jusqu'à la version 2.1, l'app s'appelait **Logis** : la mise à jour garde ta connexion, tes scénarios et tes sauvegardes.
 
-<p><img src="docs/robot.png" alt="Fiche du robot" width="260"> <img src="docs/carte.png" alt="Modifier la carte du robot" width="260"> <img src="docs/entretien.png" alt="Entretien des appareils" width="260"> <img src="docs/sauvegardes.png" alt="Sauvegardes" width="260"></p>
-<p><img src="docs/mise-en-route.png" alt="Assistant de mise en route" width="260"> <img src="docs/mises-a-jour.png" alt="Mises à jour de Home Assistant" width="260"></p>
+<p align="center"><img src="docs/mac.png" alt="HestiaVestia sur Mac" width="800"></p>
+<table align="center"><tr>
+<td align="center"><img src="docs/maison.png" width="190" alt="La maison"><br><sub>La maison</sub></td>
+<td align="center"><img src="docs/plan.png" width="190" alt="Le plan, pièce par pièce"><br><sub>Le plan, pièce par pièce</sub></td>
+<td align="center"><img src="docs/robot.png" width="190" alt="Le robot"><br><sub>Le robot</sub></td>
+<td align="center"><img src="docs/carte.png" width="190" alt="Modifier sa carte"><br><sub>Modifier sa carte</sub></td>
+</tr><tr>
+<td align="center"><img src="docs/scenarios.png" width="190" alt="Les scénarios"><br><sub>Les scénarios</sub></td>
+<td align="center"><img src="docs/editeur.png" width="190" alt="Créer un scénario"><br><sub>Créer un scénario</sub></td>
+<td align="center"><img src="docs/energie.png" width="190" alt="Consommation et coût"><br><sub>Consommation et coût</sub></td>
+<td align="center"><img src="docs/air.png" width="190" alt="Qualité de l'air"><br><sub>Qualité de l'air</sub></td>
+</tr><tr>
+<td align="center"><img src="docs/entretien.png" width="190" alt="Entretien"><br><sub>Entretien</sub></td>
+<td align="center"><img src="docs/sauvegardes.png" width="190" alt="Sauvegardes"><br><sub>Sauvegardes</sub></td>
+<td align="center"><img src="docs/mise-en-route.png" width="190" alt="Mise en route guidée"><br><sub>Mise en route guidée</sub></td>
+<td align="center"><img src="docs/mises-a-jour.png" width="190" alt="Mises à jour"><br><sub>Mises à jour</sub></td>
+</tr></table>
 
 *Captures faites avec la maison de démonstration.*
 
@@ -28,7 +41,7 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 - **Personnes** : invite quelqu'un avec un QR code, choisis ses droits, retire-le quand tu veux.
 - **Alertes** : fumée, gaz, fuite d'eau, alarme, air pollué, robot bloqué, batterie faible, pièce usée, serveur arrêté. Elles partent de l'app, sans serveur à nous.
 - **Un autre appareil à toi** : il se connecte en scannant un code, sans taper d'adresse ni de mot de passe.
-- **Serveur** : Logis installe Home Assistant sur ton Mac, règle le compte et la maison, puis propose ses mises à jour, avec une sauvegarde avant.
+- **Serveur** : HestiaVestia installe Home Assistant sur ton Mac, règle le compte et la maison, puis propose ses mises à jour, avec une sauvegarde avant.
 - **Extensions et accès de l'extérieur** : Dreame Vacuum, Xiaomi Home et Tailscale s'installent depuis l'app.
 - **Siri et Raccourcis**, et un accès rapide dans la barre des menus du Mac.
 
@@ -37,7 +50,7 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 - **L'énergie est estimée** pour les appareils sans compteur, à partir de leur état. Les valeurs se règlent. Une prise qui mesure la consommation donne un vrai chiffre.
 - **Les départs demandent une adresse extérieure** : une fois hors du Wi-Fi, l'iPhone doit pouvoir joindre le serveur (voir le guide, étape 4).
 - **La présence dans une pièce demande un capteur** de présence. Le GPS n'est pas assez précis et le robot ne voit pas les gens.
-- **Les alertes** arrivent en quelques secondes quand Logis est ouverte sur le Mac. Sur iPhone, iOS choisit quand la réveiller : elles peuvent arriver en retard. Pour un détecteur de fumée, garde une vraie sirène.
+- **Les alertes** arrivent en quelques secondes quand HestiaVestia est ouverte sur le Mac. Sur iPhone, iOS choisit quand la réveiller : elles peuvent arriver en retard. Pour un détecteur de fumée, garde une vraie sirène.
 - **Essayé avec de vrais appareils** : lampes Yeelight, purificateur, ventilateur et robot Xiaomi avec sa carte, et accès de l'extérieur par Tailscale. Les autres genres sont testés avec les appareils simulés de Home Assistant.
 - **Pas de widget ni d'app Apple Watch** : ils demandent un compte développeur Apple payant.
 - **Les sauvegardes contiennent tes accès** et ne sont pas chiffrées : ne les partage pas.
@@ -47,21 +60,21 @@ Une app native pour piloter sa maison depuis l'iPhone, l'iPad et le Mac. Elle s'
 
 | | Fichier | Il faut |
 |---|---|---|
-| Mac | [Logis-mac.zip](https://github.com/TmzVQS/Logis/releases/latest/download/Logis-mac.zip) | macOS 15 ou plus récent |
-| iPhone, iPad | [Logis.ipa](https://github.com/TmzVQS/Logis/releases/latest/download/Logis.ipa) | iOS 18 ou plus récent, et un outil de signature comme [MacWiFiSigner](https://github.com/TmzVQS/MacWiFiSigner) |
+| Mac | [HestiaVestia-mac.zip](https://github.com/TmzVQS/HestiaVestia/releases/latest/download/HestiaVestia-mac.zip) | macOS 15 ou plus récent |
+| iPhone, iPad | [HestiaVestia.ipa](https://github.com/TmzVQS/HestiaVestia/releases/latest/download/HestiaVestia.ipa) | iOS 18 ou plus récent, et un outil de signature comme [MacWiFiSigner](https://github.com/TmzVQS/MacWiFiSigner) |
 
-Suis le [guide d'installation](docs/INSTALLATION.md). Sur Mac, Logis se met ensuite à jour seule, après ton accord. Pour voir l'app sans rien installer d'autre, choisis « Essayer avec une maison de démonstration » au premier lancement.
+Suis le [guide d'installation](docs/INSTALLATION.md). Sur Mac, HestiaVestia se met ensuite à jour seule, après ton accord. Pour voir l'app sans rien installer d'autre, choisis « Essayer avec une maison de démonstration » au premier lancement.
 
 ## Construire
 
-Il faut Xcode. `Logis.xcodeproj` est généré par XcodeGen à partir de `project.yml` : modifie ce dernier, puis lance `xcodegen`.
+Il faut Xcode. `HestiaVestia.xcodeproj` est généré par XcodeGen à partir de `project.yml` : modifie ce dernier, puis lance `xcodegen`.
 
 ```sh
 tools/build.sh mac      # ou ios
 tools/test.sh           # tests rapides
 TestServer/run.sh start && tools/test.sh server   # tests contre un vrai Home Assistant (podman)
 tools/test.sh haos http://adresse:8123            # mise en route d'un Home Assistant OS neuf
-tools/package.sh        # dist/Logis-mac.zip et dist/Logis.ipa
+tools/package.sh        # dist/HestiaVestia-mac.zip et dist/HestiaVestia.ipa
 ```
 
 ## Licence et crédits

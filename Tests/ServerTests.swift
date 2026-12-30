@@ -1,5 +1,5 @@
 import XCTest
-@testable import Logis
+@testable import HestiaVestia
 
 /// Contre un vrai Home Assistant : `TestServer/run.sh`, puis TEST_RUNNER_LOGIS_HA=http://127.0.0.1:18123.
 final class ServerTests: XCTestCase {
@@ -197,7 +197,7 @@ final class ServerTests: XCTestCase {
         let me = h.me!.id, lamp = "light.ampoule_salon"
         let all: [Criterion] = [.inZone(person: me, zone: "zone.home"), .inZone(person: nil, zone: "zone.home"), .nobodyHome, .window(from: .clock(60), to: .clock(120), days: [1, 2]), .window(from: .sunset(-30), to: .sunrise(15), days: [6, 7]),
                                 .occupied(sensor: "binary_sensor.presence_salon", grace: 2), .isOn(entity: "fan.ventilateur", on: false), .level(entity: "sensor.mi_air_purifier_3h_humidity", above: false, value: 40.5, minutes: 3)]
-        let steps: [Logis.Step] = [.power(entities: [lamp, "fan.ventilateur", "vacuum.robot_vacuum_s10"], on: true), .light(entities: [lamp], brightness: 5, color: .white(kelvin: 2700)), .light(entities: [lamp], brightness: 5, color: .color(hue: 10, sat: 50)), .light(entities: [lamp], brightness: 9, color: nil),
+        let steps: [HestiaVestia.Step] = [.power(entities: [lamp, "fan.ventilateur", "vacuum.robot_vacuum_s10"], on: true), .light(entities: [lamp], brightness: 5, color: .white(kelvin: 2700)), .light(entities: [lamp], brightness: 5, color: .color(hue: 10, sat: 50)), .light(entities: [lamp], brightness: 9, color: nil),
                              .fan(entity: "fan.ventilateur", speed: 30, preset: nil), .fan(entity: "fan.mi_air_purifier_3h", speed: nil, preset: "Auto"), .clean(entity: "vacuum.robot_vacuum_s10", rooms: [1, 3]), .clean(entity: "vacuum.robot_vacuum_s10", rooms: []), .wait(minutes: 90), .message("{{ 1 + 1 }} et « ça »")]
         for mode in [Scenario.Mode.always, .moment] {
             var s = Scenario(name: "Tout \(mode.rawValue)", icon: "house.fill", mode: mode, triggers: all, criteria: all, steps: steps, undoAfter: 10)
@@ -218,7 +218,7 @@ final class ServerTests: XCTestCase {
     @MainActor func testArrivalAndDeparture() async throws {
         let (h, c) = try await connect()
         let l = h.entity("light.ampoule_chambre")!, id = UUID().uuidString
-        let r = try await h.backend.rest("POST", "api/mobile_app/registrations", ["device_id": .string(id), "app_id": "io.github.tmzvqs.logis", "app_name": "Logis", "app_version": "1", "device_name": .string("iPhone test"), "manufacturer": "Apple", "model": "iPhone", "os_name": "iOS", "os_version": "27", "supports_encryption": false])
+        let r = try await h.backend.rest("POST", "api/mobile_app/registrations", ["device_id": .string(id), "app_id": "io.github.tmzvqs.logis", "app_name": "HestiaVestia", "app_version": "1", "device_name": .string("iPhone test"), "manufacturer": "Apple", "model": "iPhone", "os_name": "iOS", "os_version": "27", "supports_encryption": false])
         let hook = r["webhook_id"].string!
         var tracker: String?
         for _ in 0..<20 where tracker == nil {
@@ -287,7 +287,7 @@ final class ServerTests: XCTestCase {
         try await h.deleteAmbiance(sc); try await until { !h.ambiances.contains { $0.id == sc.id } }
         let z = try await h.createZone("Autour \(Int.random(in: 0...9999))", radius: 500)
         XCTAssertEqual(h.entity(z)?["radius"].double, 500)
-        try await h.backend.callService("persistent_notification", "create", ["title": "Logis", "message": "Bonjour"], entities: [])
+        try await h.backend.callService("persistent_notification", "create", ["title": "HestiaVestia", "message": "Bonjour"], entities: [])
         try await until { h.notices.contains { $0.message == "Bonjour" } }
         h.dismiss(h.notices.first { $0.message == "Bonjour" }!); try await Task.sleep(for: .seconds(1)); XCTAssertFalse(h.notices.contains { $0.message == "Bonjour" })
     }

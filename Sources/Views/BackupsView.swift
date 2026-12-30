@@ -107,7 +107,7 @@ private struct CopiesSection: View {
                 LabeledContent("Dernière copie") { Text("\(last.date.formatted(.relative(presentation: .named).locale(Labels.fr))) · \(last.size.formatted(.byteCount(style: .file)))") }
                 Button("Montrer dans le Finder", systemImage: "folder") { NSWorkspace.shared.activateFileViewerSelecting([last.url]) }
             }
-        } header: { Text("Copies sur ce Mac") } footer: { Text("Si le serveur casse, une copie remet tout en place sur un serveur neuf. Logis garde les cinq dernières. Elles contiennent tes accès : ne les partage pas.") }
+        } header: { Text("Copies sur ce Mac") } footer: { Text("Si le serveur casse, une copie remet tout en place sur un serveur neuf. HestiaVestia garde les cinq dernières. Elles contiennent tes accès : ne les partage pas.") }
     }
 }
 #endif

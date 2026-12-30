@@ -48,7 +48,7 @@ struct PlanView: View {
     private var tidy: some View {
         HStack(spacing: 12) {
             Image(systemName: "wand.and.sparkles").foregroundStyle(.tint)
-            Text("Les noms sont écrits en double ? Logis peut épurer la carte.").font(.subheadline)
+            Text("Les noms sont écrits en double ? HestiaVestia peut épurer la carte.").font(.subheadline)
             Spacer(minLength: 8)
             Button("Épurer") { home.perform { [home] in try await home.tidyRobotMap(); home.say("La carte se redessine.") } }.buttonStyle(.bordered).buttonBorderShape(.capsule)
         }
@@ -76,7 +76,7 @@ struct PlanView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Pas encore de plan", systemImage: "map").font(.headline)
             Text(home.vacuum == nil ? "Ajoute ton robot aspirateur : sa carte devient le plan de la maison."
-                 : "Le robot est là, mais il n'envoie pas sa carte. Logis peut installer l'extension qui l'apporte. Ensuite, fais-lui faire un nettoyage complet.").font(.subheadline).foregroundStyle(.secondary)
+                 : "Le robot est là, mais il n'envoie pas sa carte. HestiaVestia peut installer l'extension qui l'apporte. Ensuite, fais-lui faire un nettoyage complet.").font(.subheadline).foregroundStyle(.secondary)
             Button(home.robotWithoutMap == nil ? "Ajouter le robot" : "Ajouter sa carte") { nav.sheet = home.robotWithoutMap == nil ? .addDevice : .robotMap }.buttonStyle(.borderedProminent)
         }
         .card()

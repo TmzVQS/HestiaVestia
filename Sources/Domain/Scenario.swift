@@ -187,12 +187,12 @@ enum Step: Codable, Hashable, Sendable {
             return [Self.call(cleanService!, [e], ["segments": .array(rooms.map { JSON($0) })])]
         case .ambiance(let s): return [Self.call("scene.turn_on", [s], ["transition": 1])]
         case .wait(let m): return [["delay": ["minutes": JSON(m)]]]
-        case .message(let t): return [Self.call("persistent_notification.create", [], ["title": "Logis", "message": .string(t)])]
+        case .message(let t): return [Self.call("persistent_notification.create", [], ["title": "HestiaVestia", "message": .string(t)])]
         }
     }
 }
 
-/// Un scénario Logis. Il est enregistré comme automatisation dans Home Assistant : il tourne même si l'app est fermée.
+/// Un scénario HestiaVestia. Il est enregistré comme automatisation dans Home Assistant : il tourne même si l'app est fermée.
 struct Scenario: Identifiable, Codable, Hashable, Sendable {
     /// `always` : les appareils suivent les conditions (allumés tant qu'elles sont vraies, éteints sinon).
     /// `moment` : un événement lance les actions une fois.
@@ -276,7 +276,7 @@ struct Scenario: Identifiable, Codable, Hashable, Sendable {
             act = start
             if undoAfter > 0 && !reverse.isEmpty { act += [["delay": ["minutes": JSON(undoAfter)]]] + reverse }
         }
-        return ["alias": .string(name), "description": .string(summary + " (créé avec Logis)"), "mode": "restart",
+        return ["alias": .string(name), "description": .string(summary + " (créé avec HestiaVestia)"), "mode": "restart",
                 "triggers": .array(trig), "conditions": .array(cond), "actions": .array(act),
                 "variables": ["logis_scenario": .string(try JSONEncoder().encode(self).base64EncodedString())]]
     }

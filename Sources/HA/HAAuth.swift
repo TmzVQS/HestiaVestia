@@ -9,7 +9,7 @@ enum HAError: LocalizedError, Equatable {
         case .unreachable: "Home Assistant ne répond pas. Vérifie qu'il est allumé et que tu es sur le bon Wi-Fi."
         case .badAddress: "Cette adresse n'est pas valable. Exemple : 192.168.1.20 ou http://192.168.1.20:8123"
         case .notHomeAssistant: "Il y a bien quelque chose à cette adresse, mais ce n'est pas Home Assistant."
-        case .wrongCredentials: "Identifiant, mot de passe ou code incorrect. Oublié ? Sur un appareil déjà connecté, ouvre les réglages de Logis : « Ton compte »."
+        case .wrongCredentials: "Identifiant, mot de passe ou code incorrect. Oublié ? Sur un appareil déjà connecté, ouvre les réglages de HestiaVestia : « Ton compte »."
         case .sessionExpired: "La session a expiré. Reconnecte-toi."
         case .disconnected: "La connexion à Home Assistant est coupée."
         case .timeout: "Home Assistant met trop de temps à répondre."

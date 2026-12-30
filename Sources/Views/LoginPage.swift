@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-/// Page de connexion d'une marque (Xiaomi…), ouverte dans Logis pour rattraper son retour vers Home Assistant.
+/// Page de connexion d'une marque (Xiaomi…), ouverte dans HestiaVestia pour rattraper son retour vers Home Assistant.
 struct LoginPage: View {
     @Environment(\.dismiss) private var dismiss
     let url: URL

@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Logis</string>
+	<string>HestiaVestia</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -38,7 +38,7 @@
 		<true/>
 	</dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Logis crée et démarre le serveur de ta maison dans UTM.</string>
+	<string>HestiaVestia crée et démarre le serveur de ta maison dans UTM.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_home-assistant._tcp</string>
@@ -46,9 +46,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Pour lire le QR code qui connecte cet appareil à ta maison.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Logis parle à ton serveur Home Assistant sur le Wi-Fi de la maison.</string>
+	<string>HestiaVestia parle à ton serveur Home Assistant sur le Wi-Fi de la maison.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Pour lancer tes scénarios quand tu arrives ou que tu pars, même si Logis est fermée. Ta position n'est envoyée qu'à ton propre serveur.</string>
+	<string>Pour lancer tes scénarios quand tu arrives ou que tu pars, même si HestiaVestia est fermée. Ta position n'est envoyée qu'à ton propre serveur.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>Pour placer ta maison sur la carte.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

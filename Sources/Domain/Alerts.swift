@@ -5,7 +5,7 @@ import BackgroundTasks
 #endif
 
 /// Notifications locales : elles partent de l'appareil lui-même, sans serveur d'Apple ni compte payant.
-/// Sur Mac, Logis reste ouverte : elles arrivent tout de suite. Sur iPhone, iOS réveille l'app quand il le décide.
+/// Sur Mac, HestiaVestia reste ouverte : elles arrivent tout de suite. Sur iPhone, iOS réveille l'app quand il le décide.
 @MainActor @Observable
 final class Alerts: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Alerts()
@@ -137,7 +137,7 @@ struct AlertsSection: View {
             #if os(iOS)
             Text("Robot bloqué, pièce à remplacer, air pollué, batterie faible. L'iPhone vérifie de temps en temps, quand iOS le permet : une alerte peut arriver avec du retard. Pour être prévenu tout de suite, active-les aussi sur le Mac.")
             #else
-            Text("Robot bloqué, pièce à remplacer, air pollué, batterie faible, serveur arrêté. Logis doit rester ouverte, même sans fenêtre.")
+            Text("Robot bloqué, pièce à remplacer, air pollué, batterie faible, serveur arrêté. HestiaVestia doit rester ouverte, même sans fenêtre.")
             #endif
         }
     }

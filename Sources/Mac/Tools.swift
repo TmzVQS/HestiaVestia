@@ -50,7 +50,7 @@ enum Tool {
     static func script(_ source: String, _ args: [String] = [], limit: Double = 300, stoppable: Bool = true) async throws -> String {
         let r = try await run("/usr/bin/osascript", ["-e", source, "--"] + args, limit: limit, stoppable: stoppable)
         guard r.code == 0 else {
-            if r.err.contains("(-1743)") { throw ToolError("macOS n'autorise pas Logis à piloter UTM. Active-le dans Réglages Système › Confidentialité et sécurité › Automatisation › Logis.", denied: true) }
+            if r.err.contains("(-1743)") { throw ToolError("macOS n'autorise pas HestiaVestia à piloter UTM. Active-le dans Réglages Système › Confidentialité et sécurité › Automatisation › HestiaVestia.", denied: true) }
             throw ToolError(r.code == -1 ? "UTM ne répond pas. Vérifie qu'aucune fenêtre de macOS n'attend ton accord." : "UTM a répondu : \(r.err)")
         }
         return r.out

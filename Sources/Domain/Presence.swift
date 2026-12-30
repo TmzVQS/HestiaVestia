@@ -79,7 +79,7 @@ final class Presence: NSObject {
         store.set(id, forKey: "presence.device")
         let name = UIDevice.current.name
         let r = try await home.backend.rest("POST", "api/mobile_app/registrations", [
-            "device_id": .string(id), "app_id": "io.github.tmzvqs.logis", "app_name": "Logis",
+            "device_id": .string(id), "app_id": "io.github.tmzvqs.logis", "app_name": "HestiaVestia",
             "app_version": .string(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"),
             "device_name": .string(name), "manufacturer": "Apple", "model": .string(UIDevice.current.model),
             "os_name": "iOS", "os_version": .string(UIDevice.current.systemVersion), "supports_encryption": false])

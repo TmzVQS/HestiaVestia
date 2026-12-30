@@ -1,5 +1,5 @@
 import XCTest
-@testable import Logis
+@testable import HestiaVestia
 
 /// La maison de démonstration, avec le délai d'un vrai réseau à chaque demande.
 private final class SlowBackend: HABackend, @unchecked Sendable {

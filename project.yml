@@ -1,5 +1,5 @@
-# Logis : une seule cible SwiftUI pour iPhone, iPad et Mac. Projet généré par XcodeGen : `xcodegen`.
-name: Logis
+# HestiaVestia : une seule cible SwiftUI pour iPhone, iPad et Mac. Projet généré par XcodeGen : `xcodegen`.
+name: HestiaVestia
 options:
   bundleIdPrefix: io.github.tmzvqs
   deploymentTarget: { iOS: "18.0", macOS: "15.0" }
@@ -7,14 +7,14 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "2.1.0"
-    CURRENT_PROJECT_VERSION: "21"
+    MARKETING_VERSION: "2.2.0"
+    CURRENT_PROJECT_VERSION: "22"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEAD_CODE_STRIPPING: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 targets:
-  Logis:
+  HestiaVestia:
     type: application
     supportedDestinations: [iOS, macOS]
     platform: auto
@@ -22,28 +22,28 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.tmzvqs.logis
-        PRODUCT_NAME: Logis
+        PRODUCT_NAME: HestiaVestia
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Resources/Logis-macOS.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Resources/HestiaVestia-macOS.entitlements
         ENABLE_HARDENED_RUNTIME: YES
     info:
       path: Resources/Info.plist
       properties:
-        CFBundleDisplayName: Logis
+        CFBundleDisplayName: HestiaVestia
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [fr]
         LSApplicationCategoryType: public.app-category.lifestyle
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: { UIColorName: LaunchBackground }
-        NSLocalNetworkUsageDescription: "Logis parle à ton serveur Home Assistant sur le Wi-Fi de la maison."
+        NSLocalNetworkUsageDescription: "HestiaVestia parle à ton serveur Home Assistant sur le Wi-Fi de la maison."
         NSBonjourServices: [_home-assistant._tcp]
-        NSAppleEventsUsageDescription: "Logis crée et démarre le serveur de ta maison dans UTM."
+        NSAppleEventsUsageDescription: "HestiaVestia crée et démarre le serveur de ta maison dans UTM."
         NSLocationUsageDescription: "Pour placer ta maison sur la carte."
         NSLocationWhenInUseUsageDescription: "Pour savoir si tu es à la maison et lancer tes scénarios d'arrivée et de départ."
-        NSLocationAlwaysAndWhenInUseUsageDescription: "Pour lancer tes scénarios quand tu arrives ou que tu pars, même si Logis est fermée. Ta position n'est envoyée qu'à ton propre serveur."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Pour lancer tes scénarios quand tu arrives ou que tu pars, même si HestiaVestia est fermée. Ta position n'est envoyée qu'à ton propre serveur."
         NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
         NSCameraUsageDescription: "Pour lire le QR code qui connecte cet appareil à ta maison."
         BGTaskSchedulerPermittedIdentifiers: [io.github.tmzvqs.logis.alertes]
@@ -51,20 +51,20 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: true }
-  LogisTests:
+  HestiaVestiaTests:
     type: bundle.unit-test
     supportedDestinations: [iOS, macOS]
     platform: auto
     sources: [Tests]
-    dependencies: [{ target: Logis }]
+    dependencies: [{ target: HestiaVestia }]
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         BUNDLE_LOADER: $(TEST_HOST)
-        "TEST_HOST[sdk=macosx*]": $(BUILT_PRODUCTS_DIR)/Logis.app/Contents/MacOS/Logis
-        "TEST_HOST[sdk=iphone*]": $(BUILT_PRODUCTS_DIR)/Logis.app/Logis
+        "TEST_HOST[sdk=macosx*]": $(BUILT_PRODUCTS_DIR)/HestiaVestia.app/Contents/MacOS/HestiaVestia
+        "TEST_HOST[sdk=iphone*]": $(BUILT_PRODUCTS_DIR)/HestiaVestia.app/HestiaVestia
         "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "@executable_path/../Frameworks @loader_path/../Frameworks"
 schemes:
-  Logis:
-    build: { targets: { Logis: all, LogisTests: [test] } }
-    test: { targets: [LogisTests] }
+  HestiaVestia:
+    build: { targets: { HestiaVestia: all, HestiaVestiaTests: [test] } }
+    test: { targets: [HestiaVestiaTests] }

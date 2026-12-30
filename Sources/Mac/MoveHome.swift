@@ -77,7 +77,7 @@ struct MoveView: View {
         .formStyle(.grouped).navigationTitle("Changer de serveur").inlineTitle()
         .confirmationDialog("Déplacer la maison ?", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), titleVisibility: .visible) {
             Button("Déplacer") { if let u = asking { m.move(home, session, to: u) } }
-        } message: { Text("Compte 10 à 30 minutes. Tes appareils ne répondront plus à Logis pendant une partie de ce temps.") }
+        } message: { Text("Compte 10 à 30 minutes. Tes appareils ne répondront plus à HestiaVestia pendant une partie de ce temps.") }
         .onAppear { discovery.start() }.onDisappear { discovery.stop() }
         .task(id: discovery.found) {
             var l: [URL] = []

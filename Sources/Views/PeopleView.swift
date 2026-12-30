@@ -24,7 +24,7 @@ struct PeopleView: View {
         .task(id: home.persons.count) { await load() }
         .sheet(isPresented: $inviting, onDismiss: { Task { await load() } }) { InviteView(show: show) }
         .sheet(item: $code, onDismiss: { Task { await load() } }) { c in
-            PairingView(title: c.name, explain: "Sur l'iPhone ou l'iPad de \(c.name) : ouvre Logis, touche « Scanner le code », puis vise ce carré.",
+            PairingView(title: c.name, explain: "Sur l'iPhone ou l'iPad de \(c.name) : ouvre HestiaVestia, touche « Scanner le code », puis vise ce carré.",
                         backend: c.backend, local: c.credentials.localURL, remote: session.credentials?.remoteURL ?? home.prefs.remoteURL) {
                 // La connexion qui a servi à préparer le code ne doit pas rester ouverte.
                 Task { await c.backend.stop(); await HALogin.revoke(c.credentials, base: c.credentials.localURL) }

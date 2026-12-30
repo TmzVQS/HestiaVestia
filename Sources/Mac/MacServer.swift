@@ -15,7 +15,7 @@ final class MacServer {
         var title: String {
             switch self {
             case .utm: "Installer UTM"
-            case .permission: "Autoriser Logis à piloter UTM"
+            case .permission: "Autoriser HestiaVestia à piloter UTM"
             case .image: "Télécharger Home Assistant"
             case .machine: "Créer le serveur"
             case .start: "Le démarrer"
@@ -36,7 +36,7 @@ final class MacServer {
 
     private(set) var step: Step?
     private(set) var progress: Double?
-    /// Ce que Logis est en train de corriger, affiché sous l'étape.
+    /// Ce que HestiaVestia est en train de corriger, affiché sous l'étape.
     private(set) var note: String?
     private(set) var error: String?
     private(set) var address: URL?
@@ -139,7 +139,7 @@ final class MacServer {
     private func plugIn(_ vm: String) async throws {
         guard !Self.cards().isEmpty else { throw Self.offline }
         guard let card = try await betterCard(vm) else { return }
-        note = "Il était branché sur une prise sans box. Logis le passe sur \(card.wifi ? "le Wi-Fi" : "l'Ethernet")…"
+        note = "Il était branché sur une prise sans box. HestiaVestia le passe sur \(card.wifi ? "le Wi-Fi" : "l'Ethernet")…"
         try await move(vm, to: card)
     }
 
@@ -304,7 +304,7 @@ final class MacServer {
     }
 
     nonisolated static func cards() -> [Card] {
-        guard let store = SCDynamicStoreCreate(nil, "Logis" as CFString, nil, nil) else { return [] }
+        guard let store = SCDynamicStoreCreate(nil, "HestiaVestia" as CFString, nil, nil) else { return [] }
         let all = SCDynamicStoreCopyMultiple(store, nil, ["State:/Network/Service/[^/]+/IPv4"] as CFArray) as? [String: [String: Any]] ?? [:]
         let links = all.compactMap { k, v -> Link? in
             let p = k.split(separator: "/")
@@ -317,7 +317,7 @@ final class MacServer {
     }
 
     nonisolated static var vpn: Bool {
-        guard let store = SCDynamicStoreCreate(nil, "Logis" as CFString, nil, nil), let g = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any] else { return false }
+        guard let store = SCDynamicStoreCreate(nil, "HestiaVestia" as CFString, nil, nil), let g = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any] else { return false }
         return ["utun", "ppp", "ipsec"].contains { (g["PrimaryInterface"] as? String)?.hasPrefix($0) == true }
     }
 
@@ -359,7 +359,7 @@ final class MacServer {
         on run {vmName, imagePath, hostInterface, cpuCores, memorySize}
         set imageFile to POSIX file imagePath
         \(app)
-        set vmConfig to {name:vmName, notes:"Créé par Logis", architecture:"aarch64", cpu cores:(cpuCores as integer), memory:(memorySize as integer), hypervisor:true, uefi:true, drives:{{interface:VirtIO, source:imageFile}}, network interfaces:{{mode:bridged, host interface:hostInterface}}}
+        set vmConfig to {name:vmName, notes:"Créé par HestiaVestia", architecture:"aarch64", cpu cores:(cpuCores as integer), memory:(memorySize as integer), hypervisor:true, uefi:true, drives:{{interface:VirtIO, source:imageFile}}, network interfaces:{{mode:bridged, host interface:hostInterface}}}
         set vm to make new virtual machine with properties {backend:qemu, configuration:vmConfig}
         return id of vm
         end tell
@@ -368,7 +368,7 @@ final class MacServer {
     }
 }
 
-/// Tant que Logis est ouverte : le Mac ne se met pas en veille et le serveur est relancé s'il s'arrête.
+/// Tant que HestiaVestia est ouverte : le Mac ne se met pas en veille et le serveur est relancé s'il s'arrête.
 @MainActor @Observable
 final class ServerKeeper {
     static let shared = ServerKeeper()

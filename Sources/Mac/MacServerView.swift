@@ -12,14 +12,14 @@ struct MacServerView: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Créer le serveur sur ce Mac").font(.title2.weight(.bold))
-                Text("Logis installe Home Assistant dans une machine virtuelle. Compte 10 à 30 minutes, et tu n'as presque rien à faire.").foregroundStyle(.secondary)
+                Text("HestiaVestia installe Home Assistant dans une machine virtuelle. Compte 10 à 30 minutes, et tu n'as presque rien à faire.").foregroundStyle(.secondary)
             }
             if let b = s.blocker { Label(b, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
             VStack(alignment: .leading, spacing: 14) { ForEach(MacServer.Step.allCases) { row($0, s) } }
             if let e = s.error { Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).textSelection(.enabled) }
             if s.step == nil {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Ce Mac devra rester allumé, session ouverte. Logis l'empêche de se mettre en veille et s'ouvre avec la session. Fermer le capot d'un portable l'endort quand même.", systemImage: "powerplug.fill")
+                    Label("Ce Mac devra rester allumé, session ouverte. HestiaVestia l'empêche de se mettre en veille et s'ouvre avec la session. Fermer le capot d'un portable l'endort quand même.", systemImage: "powerplug.fill")
                     if wifi { Label("Ce Mac est en Wi-Fi : le serveur l'utilisera aussi. Si tu le branches en Ethernet plus tard, il suivra.", systemImage: "wifi") }
                 }.font(.subheadline)
             }
@@ -67,10 +67,10 @@ struct MacServerSection: View {
                 }
                 if case .failed(let e) = k.state { Text(e).font(.footnote).foregroundStyle(.orange) }
                 Toggle("Garder le serveur en marche", isOn: $keep).onChange(of: keep) { _, v in k.enabled = v }
-                Toggle("Ouvrir Logis avec la session", isOn: $atLogin).onChange(of: atLogin) { _, v in k.openAtLogin = v; atLogin = k.openAtLogin }
+                Toggle("Ouvrir HestiaVestia avec la session", isOn: $atLogin).onChange(of: atLogin) { _, v in k.openAtLogin = v; atLogin = k.openAtLogin }
             
                 NavigationLink("Changer de serveur") { MoveView() }
-            } header: { Text("Serveur sur ce Mac") } footer: { Text("Logis relance le serveur s'il s'arrête et empêche le Mac de se mettre en veille. Pour l'arrêter vraiment, désactive d'abord ce réglage, puis éteins-le dans UTM.") }
+            } header: { Text("Serveur sur ce Mac") } footer: { Text("HestiaVestia relance le serveur s'il s'arrête et empêche le Mac de se mettre en veille. Pour l'arrêter vraiment, désactive d'abord ce réglage, puis éteins-le dans UTM.") }
         }
     }
 }

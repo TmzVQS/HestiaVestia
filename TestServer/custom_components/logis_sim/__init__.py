@@ -1,4 +1,4 @@
-"""Appareils simulés pour tester Logis (mêmes entités et attributs que les vraies intégrations)."""
+"""Appareils simulés pour tester HestiaVestia (mêmes entités et attributs que les vraies intégrations)."""
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from .robot import register

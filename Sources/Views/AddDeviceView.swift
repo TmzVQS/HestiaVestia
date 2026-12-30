@@ -95,7 +95,7 @@ private struct ExtensionView: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Logis va installer « \(item.name) »", systemImage: "puzzlepiece.extension.fill").font(.headline)
+                        Label("HestiaVestia va installer « \(item.name) »", systemImage: "puzzlepiece.extension.fill").font(.headline)
                         Text(item == .dreame ? "C'est elle qui apporte la carte du robot, les pièces et l'usure des brosses." : "L'extension de Xiaomi, pour tous les appareils de ton compte.").foregroundStyle(.secondary)
                     }
                     LabeledContent("Auteur") { Link(item.repository, destination: URL(string: "https://github.com/\(item.repository)")!) }
@@ -176,7 +176,7 @@ private struct FlowView: View {
                     if !extras.isEmpty {
                         DisclosureGroup("Autres options (déjà réglées)") { ForEach(extras) { field($0, s) } }
                     }
-                    if s.handler == "dreame_vacuum", s.step == "dvc" { Text("Logis n'en a pas besoin : laisse vide et continue.").font(.subheadline) }
+                    if s.handler == "dreame_vacuum", s.step == "dvc" { Text("HestiaVestia n'en a pas besoin : laisse vide et continue.").font(.subheadline) }
                     ForEach(s.errors.sorted { $0.key < $1.key }, id: \.key) { k, v in
                         Label((k == "base" ? "" : "\(label(k, s)) : ") + (s.text(texts, "error.\(v)") ?? v.replacingOccurrences(of: "_", with: " ")), systemImage: "exclamationmark.triangle.fill").font(.subheadline).foregroundStyle(.red)
                     }

@@ -25,7 +25,7 @@ struct ScenariosView: View {
                     }
                     .card(padding: 14)
                 }
-                Text("Les scénarios tournent sur ton serveur : ils marchent même quand Logis est fermée.").font(.footnote).foregroundStyle(.secondary).padding(.top, 6)
+                Text("Les scénarios tournent sur ton serveur : ils marchent même quand HestiaVestia est fermée.").font(.footnote).foregroundStyle(.secondary).padding(.top, 6)
             }
             .padding(.horizontal).padding(.bottom, 30).column(760)
         }
@@ -99,8 +99,8 @@ struct LocationHint: View {
         let tracked = home.persons.contains { !$0["device_trackers"].array.isEmpty || ($0.state != "unknown" && $0.state != "unavailable") }
         let text: String? = if home.isDemo { nil }
             else if p.isSupported && !p.isEnabled { "Active la localisation de cet iPhone pour que les scénarios d'arrivée et de départ fonctionnent." }
-            else if p.isSupported && p.authorization != .authorizedAlways { "Autorise la localisation « Toujours », sinon rien ne se passe quand Logis est fermée." }
-            else if !p.isSupported && !tracked { "Aucun iPhone ne donne sa position. Ouvre Logis sur ton iPhone et active la localisation dans Réglages." }
+            else if p.isSupported && p.authorization != .authorizedAlways { "Autorise la localisation « Toujours », sinon rien ne se passe quand HestiaVestia est fermée." }
+            else if !p.isSupported && !tracked { "Aucun iPhone ne donne sa position. Ouvre HestiaVestia sur ton iPhone et active la localisation dans Réglages." }
             else if session.credentials?.remoteURL == nil { "Sans adresse extérieure, ton iPhone ne peut pas prévenir la maison une fois sorti du Wi-Fi : le départ sera signalé en retard." }
             else { nil }
         if let text {
@@ -504,7 +504,7 @@ private struct StepEditor: View {
             case .ambiance(let s): Picker("Ambiance", selection: Binding(get: { s }, set: { value = .ambiance($0) })) { ForEach(home.ambiances) { Text($0.friendlyName).tag($0.id) } }
             case .wait(let m): Stepper("Attendre \(m) min", value: Binding(get: { m }, set: { value = .wait(minutes: $0) }), in: 1...240)
             case .message(let t):
-                Section { TextField("Message", text: Binding(get: { t }, set: { value = .message($0) }), prompt: Text("Pense à aérer"), axis: .vertical) } footer: { Text("Le message apparaît sur l'accueil de Logis. Les notifications à distance demandent un compte développeur Apple payant.") }
+                Section { TextField("Message", text: Binding(get: { t }, set: { value = .message($0) }), prompt: Text("Pense à aérer"), axis: .vertical) } footer: { Text("Le message apparaît sur l'accueil de HestiaVestia. Les notifications à distance demandent un compte développeur Apple payant.") }
             }
         }
         .formStyle(.grouped).navigationTitle("Action").inlineTitle()

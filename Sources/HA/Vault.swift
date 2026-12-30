@@ -7,6 +7,7 @@ import Security
 /// Mac : fichier privé du bac à sable, car sans compte développeur Apple le trousseau redemanderait le mot de passe à chaque mise à jour.
 enum Vault {
     static var folder: URL {
+        // Ancien nom de l'app, gardé pour retrouver la connexion et les réglages.
         let u = URL.applicationSupportDirectory.appending(path: "Logis", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u

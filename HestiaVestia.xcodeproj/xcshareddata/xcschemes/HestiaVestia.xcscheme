@@ -16,10 +16,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D0AF36C4B2EE7EC7AF2B514E"
-               BuildableName = "Logis.app"
-               BlueprintName = "Logis"
-               ReferencedContainer = "container:Logis.xcodeproj">
+               BlueprintIdentifier = "C70628D8B9C20A62F440F9D0"
+               BuildableName = "HestiaVestia.app"
+               BlueprintName = "HestiaVestia"
+               ReferencedContainer = "container:HestiaVestia.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -30,10 +30,10 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "2BD0BF8665DBD3BB2927826A"
-               BuildableName = "LogisTests.xctest"
-               BlueprintName = "LogisTests"
-               ReferencedContainer = "container:Logis.xcodeproj">
+               BlueprintIdentifier = "FA23DB6E0326FDF1F74F9A14"
+               BuildableName = "HestiaVestiaTests.xctest"
+               BlueprintName = "HestiaVestiaTests"
+               ReferencedContainer = "container:HestiaVestia.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -47,10 +47,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D0AF36C4B2EE7EC7AF2B514E"
-            BuildableName = "Logis.app"
-            BlueprintName = "Logis"
-            ReferencedContainer = "container:Logis.xcodeproj">
+            BlueprintIdentifier = "C70628D8B9C20A62F440F9D0"
+            BuildableName = "HestiaVestia.app"
+            BlueprintName = "HestiaVestia"
+            ReferencedContainer = "container:HestiaVestia.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -59,10 +59,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "2BD0BF8665DBD3BB2927826A"
-               BuildableName = "LogisTests.xctest"
-               BlueprintName = "LogisTests"
-               ReferencedContainer = "container:Logis.xcodeproj">
+               BlueprintIdentifier = "FA23DB6E0326FDF1F74F9A14"
+               BuildableName = "HestiaVestiaTests.xctest"
+               BlueprintName = "HestiaVestiaTests"
+               ReferencedContainer = "container:HestiaVestia.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -83,10 +83,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D0AF36C4B2EE7EC7AF2B514E"
-            BuildableName = "Logis.app"
-            BlueprintName = "Logis"
-            ReferencedContainer = "container:Logis.xcodeproj">
+            BlueprintIdentifier = "C70628D8B9C20A62F440F9D0"
+            BuildableName = "HestiaVestia.app"
+            BlueprintName = "HestiaVestia"
+            ReferencedContainer = "container:HestiaVestia.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -100,10 +100,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D0AF36C4B2EE7EC7AF2B514E"
-            BuildableName = "Logis.app"
-            BlueprintName = "Logis"
-            ReferencedContainer = "container:Logis.xcodeproj">
+            BlueprintIdentifier = "C70628D8B9C20A62F440F9D0"
+            BuildableName = "HestiaVestia.app"
+            BlueprintName = "HestiaVestia"
+            ReferencedContainer = "container:HestiaVestia.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

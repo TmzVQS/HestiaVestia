@@ -133,7 +133,7 @@ extension Home {
                                detail: new.map { "\($0.name) \($0.to)" }.prefix(3).joined(separator: ", "), action: .open(.updates), actionLabel: "Voir"))
         }
         if let v = AppVersion.shared.newer {
-            out.append(Insight(id: "logis", level: .info, symbol: "iphone.gen3.badge.exclamationmark", title: "Logis \(v) est disponible", detail: "Ton Mac peut l'installer sur cet appareil.", action: .open(.settings), actionLabel: "Voir"))
+            out.append(Insight(id: "logis", level: .info, symbol: "iphone.gen3.badge.exclamationmark", title: "HestiaVestia \(v) est disponible", detail: "Ton Mac peut l'installer sur cet appareil.", action: .open(.settings), actionLabel: "Voir"))
         }
         return out.sorted { ($0.level, $1.id) > ($1.level, $0.id) }
     }

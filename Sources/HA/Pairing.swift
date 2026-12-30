@@ -21,6 +21,7 @@ struct Ticket: Codable, Equatable, Sendable {
 }
 
 enum Pairing {
+    // L'ancien nom de l'app, gardé : il sert à reconnaître les accès déjà donnés.
     static let device = "Logis · ", temporary = "Logis (code provisoire) "
 
     /// Prépare un code pour le compte de `backend`, et efface les anciens restés inutilisés.

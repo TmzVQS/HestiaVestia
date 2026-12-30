@@ -30,7 +30,7 @@ struct WelcomeView: View {
                 VStack(spacing: 12) {
                     Image(systemName: "house.fill").font(.system(size: 46)).foregroundStyle(.white)
                         .frame(width: 96, height: 96).background(LinearGradient(colors: [.lamp, Color.accentColor], startPoint: .top, endPoint: .bottom), in: .rect(cornerRadius: 26))
-                    Text("Logis").font(.largeTitle.weight(.bold))
+                    Text("HestiaVestia").font(.largeTitle.weight(.bold))
                     Text(base == nil ? "Toute ta maison dans une seule app, reliée à ton Home Assistant." : stage == .account ? "Connecte-toi avec ton compte Home Assistant." : stage == .create ? "Ton serveur est prêt. Il ne manque que ton compte." : "Ton serveur s'installe.")
                         .multilineTextAlignment(.center).foregroundStyle(.secondary)
                 }
@@ -44,7 +44,7 @@ struct WelcomeView: View {
                     VStack(spacing: 10) {
                         Button("Essayer avec une maison de démonstration") { session.demo() }.font(.headline)
                         #if os(iOS)
-                        Text("Pas encore de serveur ? Ouvre Logis sur un Mac à puce Apple : elle l'installe pour toi. Un boîtier Home Assistant tout prêt marche aussi.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text("Pas encore de serveur ? Ouvre HestiaVestia sur un Mac à puce Apple : elle l'installe pour toi. Un boîtier Home Assistant tout prêt marche aussi.").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         #endif
                     }
                     .buttonStyle(.borderless)
@@ -82,7 +82,7 @@ struct WelcomeView: View {
     @ViewBuilder private var server: some View {
         #if os(iOS)
         Button { scanning = true } label: { Label("Scanner le code", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.borderedProminent)
-        Text("Le plus simple si Logis est déjà connectée sur un autre appareil : Réglages › Connecter un appareil.").font(.footnote).foregroundStyle(.secondary)
+        Text("Le plus simple si HestiaVestia est déjà connectée sur un autre appareil : Réglages › Connecter un appareil.").font(.footnote).foregroundStyle(.secondary)
         Divider()
         #endif
         if !discovery.found.isEmpty {
@@ -97,7 +97,7 @@ struct WelcomeView: View {
         #if os(macOS)
         Group {
             Text(discovery.found.isEmpty ? "Tu n'as pas encore de serveur ?" : "Ce n'est pas le tien ?").font(.headline)
-            Text("Logis peut installer Home Assistant sur ce Mac et tout régler.").font(.subheadline).foregroundStyle(.secondary)
+            Text("HestiaVestia peut installer Home Assistant sur ce Mac et tout régler.").font(.subheadline).foregroundStyle(.secondary)
             Button { building = true } label: { Text("Créer le serveur sur ce Mac").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.borderedProminent)
             Divider()
         }

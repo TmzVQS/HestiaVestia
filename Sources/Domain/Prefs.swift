@@ -14,7 +14,7 @@ struct Prefs: Codable, Equatable, Sendable {
     var remoteURL: URL?
     /// Vrai tant que la place de la maison n'est que devinée d'après Internet.
     var roughPlace: Bool?
-    /// Carte du robot débarrassée de ce que Logis dessine déjà.
+    /// Carte du robot débarrassée de ce que HestiaVestia dessine déjà.
     var tidyMap: Bool?
 
     init() {}

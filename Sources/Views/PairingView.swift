@@ -77,7 +77,7 @@ struct PairingView: View {
 }
 
 #if os(iOS)
-/// Lit le QR code de Logis avec l'appareil photo.
+/// Lit le QR code de HestiaVestia avec l'appareil photo.
 struct ScannerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -92,7 +92,7 @@ struct ScannerView: View {
                 case true?:
                     CameraReader { s in if let t = Ticket(text: s) { Haptic.tap(); found(t); dismiss() } else { wrong = true } }.ignoresSafeArea()
                     RoundedRectangle(cornerRadius: 34).stroke(.white.opacity(0.9), lineWidth: 4).frame(width: 250, height: 250)
-                    VStack { Spacer(); Text(wrong ? "Ce n'est pas un code de Logis." : "Sur l'autre appareil : Réglages › Connecter un appareil").font(.subheadline.weight(.medium)).multilineTextAlignment(.center).padding(.horizontal, 20).padding(.vertical, 14).glass(.capsule).padding(30) }
+                    VStack { Spacer(); Text(wrong ? "Ce n'est pas un code de HestiaVestia." : "Sur l'autre appareil : Réglages › Connecter un appareil").font(.subheadline.weight(.medium)).multilineTextAlignment(.center).padding(.horizontal, 20).padding(.vertical, 14).glass(.capsule).padding(30) }
                 case false?:
                     ContentUnavailableView { Label("Appareil photo refusé", systemImage: "camera.fill") } description: { Text("Autorise-le pour lire le code, ou connecte-toi avec ton mot de passe.") } actions: { Button("Ouvrir les réglages") { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } }.buttonStyle(.borderedProminent) }.background(Color.canvas)
                 case nil: ProgressView().tint(.white)
@@ -169,7 +169,7 @@ struct SessionsView: View {
                             if !x.current { Button("Déconnecter", role: .destructive) { removing = x }.buttonStyle(.borderless) }
                         }
                     }
-                } footer: { Text("« Connexion par mot de passe » : Logis ou le site de Home Assistant, ouverts avec ton identifiant.") }
+                } footer: { Text("« Connexion par mot de passe » : HestiaVestia ou le site de Home Assistant, ouverts avec ton identifiant.") }
             } else { ProgressView().frame(maxWidth: .infinity) }
         }
         .formStyle(.grouped).navigationTitle("Appareils connectés").inlineTitle()

@@ -20,7 +20,7 @@ struct AccountSection: View {
         .task { account = try? await home.account() }
         .sheet(isPresented: $pairing) {
             if let c = session.credentials {
-                PairingView(title: "Connecter un appareil", explain: "Sur l'iPhone ou l'iPad : ouvre Logis, touche « Scanner le code », puis vise ce carré.", backend: home.backend, local: c.localURL, remote: c.remoteURL ?? home.prefs.remoteURL)
+                PairingView(title: "Connecter un appareil", explain: "Sur l'iPhone ou l'iPad : ouvre HestiaVestia, touche « Scanner le code », puis vise ce carré.", backend: home.backend, local: c.localURL, remote: c.remoteURL ?? home.prefs.remoteURL)
             }
         }
         .sheet(isPresented: $changing) { if let account { PasswordView(account: account) } }

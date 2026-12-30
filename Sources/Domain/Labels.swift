@@ -41,7 +41,7 @@ enum Labels {
             if x?.unit == "min", n >= 120 { return value((n / 60).rounded(), "h") }
             return value(n, e.unit.isEmpty ? x?.unit ?? "" : e.unit)
         }
-        // Pour les commandes, Logis a ses propres mots, plus courts.
+        // Pour les commandes, HestiaVestia a ses propres mots, plus courts.
         return ["sensor", "select", "binary_sensor"].contains(e.domain) ? option(e, e.state) : word(e.state)
     }
     static func word(_ s: String) -> String { words[s] ?? words[s.lowercased()] ?? s.replacingOccurrences(of: "_", with: " ").prefix(1).uppercased() + s.replacingOccurrences(of: "_", with: " ").dropFirst() }

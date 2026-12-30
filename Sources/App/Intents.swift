@@ -1,6 +1,6 @@
 import AppIntents
 
-/// Siri et l'app Raccourcis. Chaque action ouvre sa propre connexion, même si Logis est fermée.
+/// Siri et l'app Raccourcis. Chaque action ouvre sa propre connexion, même si HestiaVestia est fermée.
 enum Remote {
     static func client() throws -> HAClient {
         guard let c = Vault.load(Credentials.self, "session") else { throw IntentError.signedOut }
@@ -19,7 +19,7 @@ enum Remote {
 
 enum IntentError: Error, CustomLocalizedStringResourceConvertible {
     case signedOut
-    var localizedStringResource: LocalizedStringResource { "Ouvre Logis et connecte-toi d'abord." }
+    var localizedStringResource: LocalizedStringResource { "Ouvre HestiaVestia et connecte-toi d'abord." }
 }
 
 struct Target: AppEntity {
@@ -81,7 +81,7 @@ struct AllOffIntent: AppIntent {
     func perform() async throws -> some IntentResult { try await Remote.call("light", "turn_off", "all"); return .result() }
 }
 
-struct LogisShortcuts: AppShortcutsProvider {
+struct HestiaVestiaShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: AllOffIntent(), phrases: ["Éteins tout avec \(.applicationName)", "Éteins les lumières avec \(.applicationName)"], shortTitle: "Tout éteindre", systemImageName: "lightbulb.slash")
         AppShortcut(intent: RunAmbianceIntent(), phrases: ["Active une ambiance avec \(.applicationName)", "Active \(\.$scene) avec \(.applicationName)"], shortTitle: "Ambiance", systemImageName: "sparkles")

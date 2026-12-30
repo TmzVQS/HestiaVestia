@@ -144,9 +144,9 @@ struct EnergyView: View {
     private func about(_ known: [Device]) -> some View {
         let measured = known.filter { if case .estimate = home.energy.source($0) { false } else { true } }.count
         return VStack(alignment: .leading, spacing: 6) {
-            Text(measured == 0 ? "Ce sont des estimations : tes appareils n'ont pas de compteur. Logis calcule leur consommation d'après leur état (allumé, luminosité, vitesse)." : "\(measured) appareil\(measured > 1 ? "s ont un compteur" : " a un compteur"), le reste est estimé d'après l'état.")
+            Text(measured == 0 ? "Ce sont des estimations : tes appareils n'ont pas de compteur. HestiaVestia calcule leur consommation d'après leur état (allumé, luminosité, vitesse)." : "\(measured) appareil\(measured > 1 ? "s ont un compteur" : " a un compteur"), le reste est estimé d'après l'état.")
             Text("Hors abonnement, au tarif réglé dans Réglages (\(home.energy.tariff.offPeak ? "heures creuses" : "option Base")).")
-            if let s = home.energy.since { Text("Historique depuis le \(s.formatted(Date.FormatStyle(locale: Labels.fr).day().month(.wide).year())). Ouvre Logis au moins une fois tous les dix jours pour ne pas avoir de trou.") }
+            if let s = home.energy.since { Text("Historique depuis le \(s.formatted(Date.FormatStyle(locale: Labels.fr).day().month(.wide).year())). Ouvre HestiaVestia au moins une fois tous les dix jours pour ne pas avoir de trou.") }
         }
         .font(.footnote).foregroundStyle(.secondary)
     }

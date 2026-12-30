@@ -53,7 +53,7 @@ extension Home {
     }
 
     /// Lance une sauvegarde complète et attend qu'elle soit finie.
-    func backUp(name: String = "Logis") async throws -> Backup {
+    func backUp(name: String = "HestiaVestia") async throws -> Backup {
         let before = try await backups()
         guard !before.busy else { throw HAError.server("Une sauvegarde est déjà en cours.") }
         let known = Set(before.list.map(\.id))
@@ -171,7 +171,7 @@ enum BackupFile {
             if let f = try? await HALogin.find(base.absoluteString), case .ready(let u) = f { return u }
             try await Task.sleep(for: .seconds(3))
         }
-        throw HAError.server("La restauration dure plus d'une heure. Laisse le serveur finir, puis cherche-le depuis l'écran d'accueil de Logis.")
+        throw HAError.server("La restauration dure plus d'une heure. Laisse le serveur finir, puis cherche-le depuis l'écran d'accueil de HestiaVestia.")
     }
 
     private static func multipart(_ file: URL) throws -> (url: URL, boundary: String) {
@@ -213,7 +213,7 @@ final class BackupCopies {
         }.sorted { $0.date > $1.date }
     }
 
-    /// Une vérification par heure tant que Logis est ouverte.
+    /// Une vérification par heure tant que HestiaVestia est ouverte.
     func follow(_ home: Home) {
         loop?.cancel()
         guard !home.isDemo else { return }

@@ -37,7 +37,7 @@ struct SettingsView: View {
                     TextField("De l'extérieur", text: $remote, prompt: Text("Facultatif")).urlInput()
                     Button(checking ? "Vérification…" : "Enregistrer les adresses", action: saveURLs).disabled(checking || !changed)
                     if let error { Text(error).font(.footnote).foregroundStyle(.red) }
-                } header: { Text("Adresses") } footer: { Text("Si ta box change l'adresse du serveur, Logis le retrouve sur le Wi-Fi.") }
+                } header: { Text("Adresses") } footer: { Text("Si ta box change l'adresse du serveur, HestiaVestia le retrouve sur le Wi-Fi.") }
             }
             if !home.isDemo { AccountSection() }
             #if os(macOS)
@@ -51,7 +51,7 @@ struct SettingsView: View {
                 Button(home.isDemo ? "Quitter la démonstration" : "Se déconnecter", role: home.isDemo ? nil : .destructive) { if home.isDemo { session.signOut() } else { confirm = true } }
                     .confirmationDialog("Se déconnecter de la maison ?", isPresented: $confirm, titleVisibility: .visible) { Button("Se déconnecter", role: .destructive) { session.signOut() } } message: { Text("L'historique d'énergie gardé sur cet appareil sera effacé. Tes scénarios restent dans Home Assistant.") }
             } footer: {
-                Text("Logis \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""). Tes données restent entre cet appareil et ton serveur. Profils des ampoules : projet Powercalc (MIT).")
+                Text("HestiaVestia \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""). Tes données restent entre cet appareil et ton serveur. Profils des ampoules : projet Powercalc (MIT).")
             }
         }
         .formStyle(.grouped).navigationTitle("Réglages").inlineTitle()
@@ -95,7 +95,7 @@ private struct LocationSection: View {
         let p = Presence.shared
         Section {
             if !p.isSupported {
-                Text("Les arrivées et départs sont signalés par ton iPhone. Active la localisation depuis Logis sur l'iPhone.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Les arrivées et départs sont signalés par ton iPhone. Active la localisation depuis HestiaVestia sur l'iPhone.").font(.subheadline).foregroundStyle(.secondary)
             } else {
                 Toggle("Signaler mes arrivées et départs", isOn: Binding(get: { p.isEnabled }, set: { on in if on { home.perform { try await p.enable(home) } } else { p.disable() } })).disabled(p.busy || home.isDemo)
                 if p.isEnabled {
@@ -109,7 +109,7 @@ private struct LocationSection: View {
                     Button("Envoyer ma position maintenant") { Task { await p.report(nil) } }
                 }
             }
-        } header: { Text("Présence") } footer: { if p.isSupported { Text("iOS réveille Logis quand tu entres dans une zone ou que tu en sors. La position ne va qu'à ton serveur. N'arrête pas Logis en la balayant vers le haut.") } }
+        } header: { Text("Présence") } footer: { if p.isSupported { Text("iOS réveille HestiaVestia quand tu entres dans une zone ou que tu en sors. La position ne va qu'à ton serveur. N'arrête pas HestiaVestia en la balayant vers le haut.") } }
     }
     @ViewBuilder private func settings(_ t: String) -> some View {
         #if os(iOS)

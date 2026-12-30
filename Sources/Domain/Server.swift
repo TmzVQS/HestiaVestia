@@ -1,6 +1,6 @@
 import Foundation
 
-/// Ce que Logis sait faire du serveur lui-même : réglages de départ, mises à jour, extensions, accès de l'extérieur.
+/// Ce que HestiaVestia sait faire du serveur lui-même : réglages de départ, mises à jour, extensions, accès de l'extérieur.
 extension Home {
     var components: [String] { config["components"].strings }
     /// Vrai avec Home Assistant OS : on peut alors installer des applications et mettre à jour tout le système.

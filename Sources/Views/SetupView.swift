@@ -48,8 +48,8 @@ struct SetupList: View {
             footer: { Text("Tu peux t'arrêter et reprendre quand tu veux, depuis les réglages.") }
             #if os(macOS)
             Section("Sur ton iPhone") {
-                Text("Installe Logis sur l'iPhone, puis ouvre-la sur le même Wi-Fi : elle trouve ta maison seule. Utilise l'identifiant et le mot de passe de ce compte.").font(.subheadline)
-                Link("Comment installer Logis sur l'iPhone", destination: URL(string: "https://github.com/TmzVQS/Logis/blob/main/docs/INSTALLATION.md#iphone")!)
+                Text("Installe HestiaVestia sur l'iPhone, puis ouvre-la sur le même Wi-Fi : elle trouve ta maison seule. Utilise l'identifiant et le mot de passe de ce compte.").font(.subheadline)
+                Link("Comment installer HestiaVestia sur l'iPhone", destination: URL(string: "https://github.com/TmzVQS/HestiaVestia/blob/main/docs/INSTALLATION.md#iphone")!)
             }
             #endif
             if pending { Section { Button("Ne plus me le rappeler") { pending = false } } }
@@ -174,7 +174,7 @@ private struct HomeCircle: View {
         return try await withCheckedThrowingContinuation { done = $0; if m.authorizationStatus == .notDetermined { m.requestWhenInUseAuthorization() } else { go() } }
     }
     private func go() {
-        if [.denied, .restricted].contains(m.authorizationStatus) { finish(.failure(HAError.server("Logis n'a pas accès à ta position. Cherche plutôt ton adresse."))) } else if m.authorizationStatus != .notDetermined { m.requestLocation() }
+        if [.denied, .restricted].contains(m.authorizationStatus) { finish(.failure(HAError.server("HestiaVestia n'a pas accès à ta position. Cherche plutôt ton adresse."))) } else if m.authorizationStatus != .notDetermined { m.requestLocation() }
     }
     private func finish(_ r: Result<CLLocationCoordinate2D, Error>) { done?.resume(with: r); done = nil }
     func locationManagerDidChangeAuthorization(_ m: CLLocationManager) { if done != nil { go() } }
@@ -182,7 +182,7 @@ private struct HomeCircle: View {
     func locationManager(_ m: CLLocationManager, didFailWithError e: Error) { finish(.failure(HAError.server("Position introuvable. Cherche plutôt ton adresse."))) }
 }
 
-/// Accès de l'extérieur avec Tailscale : Logis l'installe sur le serveur, la personne se connecte à son compte.
+/// Accès de l'extérieur avec Tailscale : HestiaVestia l'installe sur le serveur, la personne se connecte à son compte.
 struct RemoteView: View {
     @Environment(Home.self) private var home
     @Environment(Session.self) private var session
@@ -250,16 +250,16 @@ struct RemoteView: View {
 struct AppUpdateSection: View {
     var body: some View {
         #if os(macOS)
-        Section("Logis") { AutoUpdateToggle(); Button(SelfUpdate.menuTitle) { SelfUpdate.checkNow() } }
+        Section("HestiaVestia") { AutoUpdateToggle(); Button(SelfUpdate.menuTitle) { SelfUpdate.checkNow() } }
         #else
         let v = AppVersion.shared
         Section {
             if let n = v.newer {
-                Label("Logis \(n) est disponible", systemImage: "arrow.down.circle.fill").foregroundStyle(.tint)
+                Label("HestiaVestia \(n) est disponible", systemImage: "arrow.down.circle.fill").foregroundStyle(.tint)
                 Link("Télécharger", destination: AppVersion.page)
             } else { LabeledContent("Version \(AppVersion.current)", value: v.failed ? "Vérification impossible" : v.latest == nil ? "" : "À jour") }
             Button("Vérifier") { Task { await v.check(force: true) } }
-        } header: { Text("Logis") } footer: { Text("Avec MacWiFiSigner en mode projet et l'option « git pull », ton Mac installe seul les nouvelles versions.") }
+        } header: { Text("HestiaVestia") } footer: { Text("Avec MacWiFiSigner en mode projet et l'option « git pull », ton Mac installe seul les nouvelles versions.") }
         #endif
     }
 }
