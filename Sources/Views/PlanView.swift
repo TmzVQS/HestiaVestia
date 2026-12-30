@@ -107,7 +107,11 @@ struct PlanCanvas: View {
                                     .frame(width: r.rect.width * k, height: r.rect.height * k).offset(x: r.rect.minX * k, y: r.rect.minY * k)
                             }
                         }
-                        if showDevices { glows(g.size, map, k) }
+                        if showDevices {
+                            // Hors de la carte, l'image est transparente : la lumière n'y déborde pas.
+                            ZStack(alignment: .topLeading) { glows(g.size, map, k) }.frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                                .mask { image.resizable() }.blendMode(scheme == .dark ? .plusLighter : .hardLight).allowsHitTesting(false)
+                        }
                         if let map {
                             ForEach(map.rooms) { r in label(r, k) }
                             if let b = map.base { marker("house.fill", b, k, .secondary) }
@@ -167,8 +171,8 @@ struct PlanCanvas: View {
             Circle().fill(RadialGradient(colors: [d.primary.glow.opacity(0.85), d.primary.glow.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: r))
                 .frame(width: r * 2, height: r * 2).position(at)
                 // La lumière s'arrête aux murs de la pièce.
-                .mask(alignment: .topLeading) { Rectangle().frame(width: wall.width, height: wall.height).offset(x: wall.minX, y: wall.minY) }
-                .blendMode(scheme == .dark ? .plusLighter : .hardLight).opacity(scheme == .dark ? 1 : 0.8).allowsHitTesting(false)
+                .mask(alignment: .topLeading) { Rectangle().frame(width: wall.width, height: wall.height).offset(x: wall.minX, y: wall.minY).blur(radius: 5) }
+                .opacity(scheme == .dark ? 0.5 : 0.8)
         }
     }
 
