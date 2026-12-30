@@ -53,7 +53,10 @@ final class UnitTests: XCTestCase {
         XCTAssertTrue(SelfUpdate.isNewer(r.version, than: "1.0.5"))
         try await SelfUpdate.install(r, replacing: app)
         let v = NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String; XCTAssertEqual(v, r.version)
-        do { try await SelfUpdate.install(r, replacing: app); XCTFail("la même version ne doit pas se réinstaller") } catch {}
+        // La même version est refusée. Copie ailleurs : macOS garde en mémoire ce qu'il a lu au premier emplacement.
+        let a = app.deletingLastPathComponent().appending(path: "A.app"), b = app.deletingLastPathComponent().appending(path: "B.app")
+        for c in [a, b] { try? FileManager.default.removeItem(at: c); try FileManager.default.copyItem(at: app, to: c) }
+        XCTAssertThrowsError(try SelfUpdate.verify(a, against: b))
     }
 
     /// Vrai téléchargement de l'image officielle : long, à la demande.
