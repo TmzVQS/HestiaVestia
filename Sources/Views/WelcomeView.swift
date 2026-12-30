@@ -84,8 +84,8 @@ struct WelcomeView: View {
             Divider()
         }
         #if os(macOS)
-        if discovery.found.isEmpty {
-            Text("Tu n'as pas encore de serveur ?").font(.headline)
+        Group {
+            Text(discovery.found.isEmpty ? "Tu n'as pas encore de serveur ?" : "Ce n'est pas le tien ?").font(.headline)
             Text("Logis peut installer Home Assistant sur ce Mac et tout régler.").font(.subheadline).foregroundStyle(.secondary)
             Button { building = true } label: { Text("Créer le serveur sur ce Mac").frame(maxWidth: .infinity, minHeight: 34) }.buttonStyle(.borderedProminent)
             Divider()
