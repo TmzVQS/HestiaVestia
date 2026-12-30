@@ -307,6 +307,7 @@ private struct FanControls: View {
             SpeedControl(device: device)
             if let o = e["oscillating"].bool {
                 Toggle("Oscillation", systemImage: "arrow.left.and.right", isOn: Binding(get: { o }, set: { v in home.call(e, "oscillate", ["oscillating": .bool(v)], expect: nil, ["oscillating": .bool(v)]) }))
+                    .labelsHidden().trailing(Label("Oscillation", systemImage: "arrow.left.and.right"))
             }
         }
         .card()
@@ -507,7 +508,7 @@ private struct EntityList: View {
     }
 }
 
-private extension View {
+extension View {
     /// Le nom à gauche, la commande à droite, comme dans Réglages. Le nom reste lu par VoiceOver avec la commande.
     func trailing(_ title: some View) -> some View { HStack { title.accessibilityHidden(true); Spacer(minLength: 12); self } }
 }

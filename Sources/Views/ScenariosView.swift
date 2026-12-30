@@ -20,7 +20,7 @@ struct ScenariosView: View {
                     VStack(spacing: 0) {
                         ForEach(Array(home.foreignAutomations.enumerated()), id: \.element.id) { i, a in
                             if i > 0 { Divider() }
-                            Toggle(isOn: Binding(get: { a.isOn }, set: { home.call(a, $0 ? "turn_on" : "turn_off", expect: $0 ? "on" : "off") })) { Text(a.friendlyName).font(.subheadline) }.frame(minHeight: 46)
+                            Toggle(isOn: Binding(get: { a.isOn }, set: { home.call(a, $0 ? "turn_on" : "turn_off", expect: $0 ? "on" : "off") })) { Text(a.friendlyName).font(.subheadline) }.labelsHidden().trailing(Text(a.friendlyName).font(.subheadline)).frame(minHeight: 46)
                         }
                     }
                     .card(padding: 14)
