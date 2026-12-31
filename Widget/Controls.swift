@@ -84,7 +84,7 @@ struct DeviceControl: ControlWidget {
             guard let t = c.target else { return Value() }
             let s = try await Remote.client().rest("GET", "api/states/\(t.id)", nil)["state"].text
             let symbol = switch t.id.prefix(while: { $0 != "." }) { case "light": "lightbulb.fill"; case "fan": "fan.fill"; case "vacuum": "robotic.vacuum.fill"; case "humidifier": "humidifier.fill"; default: "powerplug.fill" }
-            return Value(id: t.id, name: t.name, symbol: symbol, on: Snapshot.isOn(t.id, s))
+            return Value(id: t.id, name: t.name, symbol: symbol, on: Quick.isOn(t.id, s))
         }
     }
 }

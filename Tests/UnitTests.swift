@@ -514,3 +514,32 @@ final class OutageTests: XCTestCase {
         try await Task.sleep(for: .seconds(0.8)); XCTAssertEqual(h.status, .offline(.unreachable))
     }
 }
+
+final class WidgetTests: XCTestCase {
+    func testCommands() {
+        XCTAssertEqual(Quick.service("cover.a", on: false), "close_cover")
+        XCTAssertEqual(Quick.service("valve.a", on: true), "open_valve")
+        XCTAssertEqual(Quick.service("lock.a", on: true), "unlock")
+        XCTAssertEqual(Quick.service("lock.a", on: false), "lock")
+        XCTAssertEqual(Quick.service("alarm_control_panel.a", on: false), "alarm_disarm")
+        XCTAssertEqual(Quick.service("alarm_control_panel.a", on: true, features: 3), "alarm_arm_away")
+        XCTAssertEqual(Quick.service("alarm_control_panel.a", on: true, features: 1), "alarm_arm_home")
+        XCTAssertEqual(Quick.service("alarm_control_panel.a", on: true, features: 4), "alarm_arm_night")
+        XCTAssertEqual(Quick.service("light.a", on: true), "turn_on")
+    }
+    func testStates() {
+        XCTAssertFalse(Quick.isOn("lock.a", "locked")); XCTAssertTrue(Quick.isOn("lock.a", "jammed"))
+        XCTAssertFalse(Quick.isOn("cover.a", "closing")); XCTAssertTrue(Quick.isOn("cover.a", "open"))
+        XCTAssertFalse(Quick.isOn("cover.a", "unknown")); XCTAssertTrue(Quick.isOn("alarm_control_panel.a", "armed_away"))
+        XCTAssertTrue(Quick.isSensitive("lock.a")); XCTAssertFalse(Quick.isSensitive("light.a"))
+        XCTAssertTrue(Quick.needsCode("alarm_control_panel.a", codeFormat: "number")); XCTAssertFalse(Quick.needsCode("lock.a", codeFormat: .null))
+    }
+    func testChoiceThenFavorites() throws {
+        // Un plan écrit par la 2.3.0 n'a pas de liste de choix : il doit rester lisible.
+        var p = try JSONDecoder().decode(WidgetPlan.self, from: Data(#"{"house":"M","lights":[],"items":[{"id":"light.a","name":"A","symbol":"x"}]}"#.utf8))
+        XCTAssertEqual(p.shown(["lock.b"]).map(\.id), ["light.a"])
+        p.choices = [.init(id: "lock.b", name: "B", symbol: "x"), .init(id: "light.a", name: "A", symbol: "x")]
+        XCTAssertEqual(p.shown(["light.a", "lock.b", "light.a", "gone.c"]).map(\.id), ["light.a", "lock.b"])
+        XCTAssertEqual(p.shown([]).map(\.id), ["light.a"])
+    }
+}

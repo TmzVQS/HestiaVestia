@@ -19,9 +19,8 @@ enum Remote {
 
 extension Remote {
     static func set(_ id: String, on: Bool) async throws {
-        let d = String(id.prefix { $0 != "." })
-        let s = switch d { case "vacuum": on ? "start" : "return_to_base"; case "cover": on ? "open_cover" : "close_cover"; default: on ? "turn_on" : "turn_off" }
-        try await call(d, s, id)
+        let features = on && Quick.domain(id) == "alarm_control_panel" ? try await client().rest("GET", "api/states/\(id)", nil)["attributes"]["supported_features"].int : nil
+        try await call(Quick.domain(id), Quick.service(id, on: on, features: features), id)
     }
 }
 

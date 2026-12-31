@@ -2,7 +2,7 @@
 import WidgetKit
 
 extension WidgetPlan {
-    /// Ni volet, ni serrure, ni alarme : un widget se touche par erreur.
+    /// Montrés d'office : ni volet, ni serrure, ni alarme, un widget se touche par erreur. Eux se choisissent dans « Modifier le widget ».
     private static let safe: Set<DeviceKind> = [.light, .purifier, .fan, .vacuum, .outlet, .humidifier, .climate, .media]
 
     @MainActor init(_ home: Home) {
@@ -10,7 +10,9 @@ extension WidgetPlan {
         lights = home.devices.filter { $0.kind == .light }.map(\.primary.id)
         let ok = { (d: Device) in d.primary.canToggle && Self.safe.contains(d.kind) }
         let fav = home.favorites.filter(ok)
-        items = (fav + home.controllable.filter { d in ok(d) && !fav.contains { $0.id == d.id } }).prefix(4).map { Item(id: $0.primary.id, name: $0.name, symbol: $0.kind.symbol) }
+        let item = { (d: Device) in Item(id: d.primary.id, name: d.name, symbol: d.kind.symbol, room: home.area(d.areaID)?.name) }
+        items = (fav + home.controllable.filter { d in ok(d) && !fav.contains { $0.id == d.id } }).prefix(4).map(item)
+        choices = home.devices.filter { $0.primary.canToggle || $0.kind == .alarm }.map(item).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         robot = home.vacuum?.primary.id
         let has = { (k: KeyPath<Device, Entity?>) in home.devices.lazy.compactMap { $0[keyPath: k] }.first { $0.isKnown }?.id }
         pm25 = has(\.pm25); temperature = has(\.temperature); humidity = has(\.humidity)

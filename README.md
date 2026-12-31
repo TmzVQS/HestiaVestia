@@ -43,7 +43,7 @@ Jusqu'à la version 2.1, l'app s'appelait **Logis** : la mise à jour garde ta c
 - **Un autre appareil à toi** : il se connecte en scannant un code, sans taper d'adresse ni de mot de passe.
 - **Serveur** : HestiaVestia installe Home Assistant sur ton Mac, règle le compte et la maison, puis propose ses mises à jour, avec une sauvegarde avant.
 - **Extensions et accès de l'extérieur** : Dreame Vacuum, Xiaomi Home et Tailscale s'installent depuis l'app.
-- **Widgets** (iPhone et iPad) : lumières, air, robot et quatre appareils à toucher sur l'écran d'accueil ; l'essentiel sur l'écran verrouillé ; « Tout éteindre », une ambiance ou un appareil dans le centre de contrôle.
+- **Widgets** (iPhone et iPad) : lumières, air, robot et quatre appareils à toucher sur l'écran d'accueil. Appui long › **Modifier le widget** pour choisir les appareils et les infos, widget par widget. Volets, serrures et alarmes se choisissent aussi, avec une confirmation. L'essentiel sur l'écran verrouillé ; « Tout éteindre », une ambiance ou un appareil dans le centre de contrôle.
 - **Siri et Raccourcis**, et un accès rapide dans la barre des menus du Mac.
 
 ## À savoir
