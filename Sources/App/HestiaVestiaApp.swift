@@ -167,6 +167,9 @@ struct HestiaVestiaApp: App {
         }
         .onChange(of: phase) { _, p in
             if p == .background { Alerts.shared.schedule() }
+            #if os(iOS)
+            if p == .background { session.home?.pause() }
+            #endif
             guard p == .active, let h = session.home else { return }
             Task { await h.resume(); await h.energy.refresh(h) }
         }

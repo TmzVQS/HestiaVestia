@@ -42,6 +42,9 @@ final class Home {
     @ObservationIgnored private var awaitingSnapshot = true
     @ObservationIgnored private var grace: Task<Void, Never>?
     @ObservationIgnored private var trouble = HAError.unreachable
+    @ObservationIgnored private var asleep = false
+    /// Durée d'une coupure avant d'annoncer « Hors ligne ».
+    @ObservationIgnored var patience = Duration.seconds(10)
     @ObservationIgnored let energy: EnergyStore
 
     @ObservationIgnored private(set) lazy var updater = Updater(self)
@@ -91,15 +94,24 @@ final class Home {
 
     /// Retour dans l'app ou « Réessayer » : on repart sur « Connexion… », l'ancienne erreur n'est peut-être plus vraie.
     func resume() async {
+        asleep = false
         if case .offline(let e) = status, e != .sessionExpired { trouble = e; wait() }
         await backend.wake()
     }
 
+    /// iOS coupe la connexion en arrière-plan : rien à annoncer, et le délai ne doit pas s'écouler pendant ce temps.
+    func pause() {
+        asleep = true
+        grace?.cancel(); grace = nil
+        if case .offline(let e) = status, e != .sessionExpired { trouble = e; status = .connecting }
+    }
+
     private func wait() {
         status = .connecting
-        grace?.cancel()
+        grace?.cancel(); grace = nil
+        if asleep { return }
         grace = Task {
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: patience)
             if Task.isCancelled { return }
             grace = nil
             status = .offline(trouble == .disconnected ? .unreachable : trouble)
@@ -109,8 +121,10 @@ final class Home {
     private func statusChanged(_ s: ConnectionStatus) async {
         // Pendant une reconnexion, on garde l'erreur affichée au lieu de clignoter.
         if s == .connecting, case .offline = status { return }
-        // Une coupure de quelques secondes se répare seule : on n'annonce « Hors ligne » que si elle dure.
-        if case .offline(let e) = s, e != .sessionExpired, status.isOnline || grace != nil {
+        // Une coupure ou un premier essai raté au lancement se répare seul : on n'annonce « Hors ligne » que si ça dure.
+        var shown = false
+        if case .offline = status { shown = true }
+        if case .offline(let e) = s, e != .sessionExpired, !shown {
             trouble = e
             if grace == nil { wait() }
             return

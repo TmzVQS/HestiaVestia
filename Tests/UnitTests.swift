@@ -480,20 +480,27 @@ final class OutageTests: XCTestCase {
 
     @MainActor func testShortCutIsQuietAndRealOutageShows() async throws {
         let line = Line(), h = Home(line), on = ConnectionStatus.online(remote: false, version: "x")
+        XCTAssertEqual(h.patience, .seconds(10)); h.patience = .seconds(1)
         await h.start()
-        // Premier essai raté : l'erreur s'affiche tout de suite.
-        await line.say(.offline(.unreachable)); XCTAssertEqual(h.status, .offline(.unreachable))
+        // Premier essai raté au lancement : on réessaie avant d'annoncer quoi que ce soit.
+        await line.say(.offline(.unreachable)); XCTAssertEqual(h.status, .connecting)
         await line.say(on); XCTAssertEqual(h.status, on)
         // Coupure puis retour : jamais « Hors ligne », même une fois le délai passé.
         await line.say(.offline(.disconnected)); XCTAssertEqual(h.status, .connecting)
-        await line.say(on); try await Task.sleep(for: .seconds(6.5)); XCTAssertEqual(h.status, on)
+        await line.say(on); try await Task.sleep(for: .seconds(1.5)); XCTAssertEqual(h.status, on)
         // Panne qui dure.
         await line.say(.offline(.disconnected)); await line.say(.connecting); await line.say(.offline(.unreachable))
         XCTAssertEqual(h.status, .connecting)
-        try await Task.sleep(for: .seconds(6.5)); XCTAssertEqual(h.status, .offline(.unreachable))
+        try await Task.sleep(for: .seconds(1.5)); XCTAssertEqual(h.status, .offline(.unreachable))
         await h.resume(); XCTAssertEqual(h.status, .connecting)
+        // Arrière-plan : le délai ne s'écoule pas, ni pour une coupure en cours ni pour une nouvelle.
+        h.pause(); await line.say(.offline(.disconnected))
+        try await Task.sleep(for: .seconds(1.5)); XCTAssertEqual(h.status, .connecting)
+        await h.resume(); await line.say(.offline(.unreachable)); XCTAssertEqual(h.status, .connecting)
+        try await Task.sleep(for: .seconds(1.5)); XCTAssertEqual(h.status, .offline(.unreachable))
+        h.pause(); XCTAssertEqual(h.status, .connecting); await h.resume()
         // Session expirée : pas d'attente.
         await line.say(.offline(.sessionExpired)); XCTAssertEqual(h.status, .offline(.sessionExpired))
-        try await Task.sleep(for: .seconds(6.5)); XCTAssertEqual(h.status, .offline(.sessionExpired))
+        try await Task.sleep(for: .seconds(1.5)); XCTAssertEqual(h.status, .offline(.sessionExpired))
     }
 }
