@@ -35,7 +35,7 @@ struct HomeView: View {
             #endif
         }
         .sheet(isPresented: $newAmbiance) { AmbianceEditor() }
-        .refreshable { await home.backend.wake(); await home.energy.refresh(home, force: true) }
+        .refreshable { await home.resume(); await home.energy.refresh(home, force: true) }
     }
 }
 
@@ -223,7 +223,7 @@ private struct OfflineCard: View {
             Label("Hors ligne", systemImage: "wifi.exclamationmark").font(.headline).foregroundStyle(.red)
             Text(error.localizedDescription).font(.subheadline)
             if error == .sessionExpired { Button("Se reconnecter") { session.signOut() }.buttonStyle(.borderedProminent) } else {
-                Button("Réessayer") { Task { await home.backend.wake() } }.buttonStyle(.bordered)
+                Button("Réessayer") { Task { await home.resume() } }.buttonStyle(.bordered)
             }
         }
         .card()

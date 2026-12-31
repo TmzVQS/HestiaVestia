@@ -168,7 +168,7 @@ struct HestiaVestiaApp: App {
         .onChange(of: phase) { _, p in
             if p == .background { Alerts.shared.schedule() }
             guard p == .active, let h = session.home else { return }
-            Task { await h.backend.wake(); await h.energy.refresh(h) }
+            Task { await h.resume(); await h.energy.refresh(h) }
         }
         #if os(macOS)
         .defaultSize(width: 1120, height: 780)
@@ -335,7 +335,7 @@ private struct LoadingView: View {
                 Text("Maison injoignable").font(.title2.weight(.semibold))
                 Text(e.localizedDescription).multilineTextAlignment(.center).foregroundStyle(.secondary)
                 if e == .sessionExpired { Button("Se reconnecter") { session.signOut() }.buttonStyle(.borderedProminent) } else {
-                    Button("Réessayer") { Task { await home.backend.wake() } }.buttonStyle(.borderedProminent)
+                    Button("Réessayer") { Task { await home.resume() } }.buttonStyle(.borderedProminent)
                     Button("Changer de serveur") { session.signOut() }
                 }
             } else {

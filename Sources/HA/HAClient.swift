@@ -17,6 +17,8 @@ actor HAClient: HABackend {
     private var status: (@Sendable (ConnectionStatus) async -> Void)?
     private var monitor: NWPathMonitor?
     private var lastPath: String?
+    /// Vrai entre une coupure et la fin du premier essai de reconnexion.
+    private var recovering = false
     /// Un serveur mis à jour peut changer de port et rediriger l'ancien : adresse enregistrée → adresse réelle.
     private var moved: [URL: URL] = [:]
 
@@ -73,9 +75,10 @@ actor HAClient: HABackend {
         var failures = 0
         while !Task.isCancelled {
             await status?(.connecting)
+            var opened: ContinuousClock.Instant?
             do {
                 let (s, version, url) = try await open()
-                socket = s; base = url; nextID = 1; failures = 0
+                socket = s; base = url; nextID = 1; failures = 0; recovering = false; opened = .now
                 // La lecture doit déjà tourner quand l'app envoie ses premières demandes.
                 let reader = Task { do { try await self.read(s) } catch { self.lost(s); throw error } }
                 await status?(.online(remote: url == credentials.remoteURL.map(real), version: version))
@@ -85,7 +88,10 @@ actor HAClient: HABackend {
                 if Task.isCancelled { return }
                 let e = (error as? HAError) ?? .disconnected
                 await status?(.offline(e))
-                if e == .sessionExpired { loop = nil; return }
+                if e == .sessionExpired { recovering = false; loop = nil; return }
+                // Une connexion qui marchait (iOS la ferme dès que l'app passe en arrière-plan) se rouvre sans attendre.
+                recovering = opened.map { .now - $0 > .seconds(3) } ?? false
+                if recovering { continue }
                 failures += 1
             }
             let delay = min(pow(1.7, Double(failures)), 30)
@@ -206,6 +212,10 @@ actor HAClient: HABackend {
 
     private func send(_ type: String, _ fields: [String: JSON], timeout: Double,
                       handler: (@Sendable (JSON) async -> Void)? = nil) async throws -> JSON {
+        // Un bouton touché juste au retour dans l'app attend la reconnexion au lieu d'échouer.
+        if type == "call_service" {
+            for _ in 0..<50 where socket == nil && recovering && loop != nil { try await Task.sleep(for: .milliseconds(100)) }
+        }
         guard let s = socket else { throw HAError.disconnected }
         let id = nextID
         nextID += 1

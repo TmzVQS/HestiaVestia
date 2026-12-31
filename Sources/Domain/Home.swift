@@ -40,6 +40,8 @@ final class Home {
     @ObservationIgnored private var regroup: Task<Void, Never>?
     @ObservationIgnored private var reload: Task<Void, Never>?
     @ObservationIgnored private var awaitingSnapshot = true
+    @ObservationIgnored private var grace: Task<Void, Never>?
+    @ObservationIgnored private var trouble = HAError.unreachable
     @ObservationIgnored let energy: EnergyStore
 
     @ObservationIgnored private(set) lazy var updater = Updater(self)
@@ -87,9 +89,33 @@ final class Home {
         await backend.start { [weak self] s in await self?.statusChanged(s) }
     }
 
+    /// Retour dans l'app ou « Réessayer » : on repart sur « Connexion… », l'ancienne erreur n'est peut-être plus vraie.
+    func resume() async {
+        if case .offline(let e) = status, e != .sessionExpired { trouble = e; wait() }
+        await backend.wake()
+    }
+
+    private func wait() {
+        status = .connecting
+        grace?.cancel()
+        grace = Task {
+            try? await Task.sleep(for: .seconds(6))
+            if Task.isCancelled { return }
+            grace = nil
+            status = .offline(trouble == .disconnected ? .unreachable : trouble)
+        }
+    }
+
     private func statusChanged(_ s: ConnectionStatus) async {
         // Pendant une reconnexion, on garde l'erreur affichée au lieu de clignoter.
         if s == .connecting, case .offline = status { return }
+        // Une coupure de quelques secondes se répare seule : on n'annonce « Hors ligne » que si elle dure.
+        if case .offline(let e) = s, e != .sessionExpired, status.isOnline || grace != nil {
+            trouble = e
+            if grace == nil { wait() }
+            return
+        }
+        if s != .connecting { grace?.cancel(); grace = nil }
         status = s
         guard s.isOnline else { return }
         do {

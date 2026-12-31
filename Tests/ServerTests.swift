@@ -352,11 +352,18 @@ final class ServerTests: XCTestCase {
         try await until(5) { !h.status.isOnline }
         try await until { h.status.isOnline && h.energy.updated != nil && !h.energy.loading }
         try await Task.sleep(for: .seconds(1))
-        await client.dropForTests()
-        try await until(5) { !h.status.isOnline }
-        try await until { h.status.isOnline }
-        try await Task.sleep(for: .seconds(1))
+        // Une connexion établie qui saute (retour d'arrière-plan) revient sans jamais afficher « Hors ligne ».
+        try await Task.sleep(for: .seconds(3))
         let l = h.entity("light.ampoule_salon")!; let was = l.isOn
+        await client.dropForTests()
+        var seen: [ConnectionStatus] = []
+        for _ in 0..<150 { if seen.last != h.status { seen.append(h.status) }; try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(h.status.isOnline, "\(seen)")
+        XCTAssertFalse(seen.contains { if case .offline = $0 { true } else { false } }, "\(seen)")
+        // Une commande envoyée pendant la coupure attend la reconnexion.
+        try await Task.sleep(for: .seconds(2))
+        await client.dropForTests()
+        try await Task.sleep(for: .milliseconds(5))
         h.toggle(l); try await Task.sleep(for: .seconds(1)); XCTAssertEqual(l.isOn, !was)
     }
 }
