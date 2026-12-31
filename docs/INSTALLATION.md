@@ -10,7 +10,7 @@ Ensuite, HestiaVestia se met à jour seule : elle te prévient, et tu acceptes.
 
 Home Assistant doit rester allumé en permanence : c'est lui qui lance les scénarios.
 
-**Sur ce Mac** (puce Apple, 8 Go de mémoire, 40 Go libres) : dans HestiaVestia, clique sur « Créer le serveur sur ce Mac », puis « Commencer ». HestiaVestia installe UTM, télécharge Home Assistant, crée la machine virtuelle et la démarre. Quand macOS demande si HestiaVestia peut contrôler UTM, réponds **Autoriser**. Compte 10 à 30 minutes. À la fin, tu choisis ton identifiant et ton mot de passe.
+**Sur ce Mac** (puce Apple, 8 Go de mémoire, 20 Go libres ; 40 de préférence, car le serveur peut grandir jusqu'à 32 Go) : dans HestiaVestia, clique sur « Créer le serveur sur ce Mac », puis « Commencer ». HestiaVestia installe UTM, télécharge Home Assistant, crée la machine virtuelle et la démarre. Quand macOS demande si HestiaVestia peut contrôler UTM, réponds **Autoriser**. Compte 10 à 30 minutes. À la fin, tu choisis ton identifiant et ton mot de passe.
 
 - Le Mac doit rester allumé, avec la session ouverte. HestiaVestia l'empêche de se mettre en veille, relance le serveur s'il s'arrête et s'ouvre avec la session.
 - Fermer le capot d'un portable l'endort : un Mac fixe convient mieux.
@@ -65,8 +65,9 @@ Si le robot n'a pas encore de carte, lance un nettoyage complet. Dans l'onglet P
 C'est nécessaire pour les départs : une fois hors du Wi-Fi, l'iPhone doit pouvoir joindre le serveur.
 
 1. Dans HestiaVestia, choisis « Installer Tailscale sur le serveur », puis connecte-toi à ton compte Tailscale (gratuit) sur la page qui s'ouvre.
-2. Installe [Tailscale](https://tailscale.com/download) sur l'iPhone avec le même compte, et laisse-le actif.
-3. Dans ta liste de machines Tailscale, désactive l'expiration de la clé de « homeassistant ».
+2. Sur le Mac, clique sur « Installer Tailscale sur ce Mac » : HestiaVestia le télécharge, le vérifie et l'ouvre. Il te reste à accepter ce que macOS demande et à te connecter. S'il est déjà là, elle te le dit.
+3. Installe [Tailscale](https://tailscale.com/download) sur l'iPhone avec le même compte, et laisse-le actif.
+4. Dans ta liste de machines Tailscale, désactive l'expiration de la clé de « homeassistant ».
 
 Tes autres appareils reçoivent l'adresse automatiquement. Un iPhone n'accepte qu'un VPN à la fois : Tailscale ne peut pas tourner en même temps que ProtonVPN, par exemple.
 

@@ -14,7 +14,7 @@ struct MacServerView: View {
                 Text("Créer le serveur sur ce Mac").font(.title2.weight(.bold))
                 Text("HestiaVestia installe Home Assistant dans une machine virtuelle. Compte 10 à 30 minutes, et tu n'as presque rien à faire.").foregroundStyle(.secondary)
             }
-            if let b = s.blocker { Label(b, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
+            if let b = s.blocker { Label(b, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) } else if let t = s.tight { Label(t, systemImage: "info.circle").foregroundStyle(.orange) }
             VStack(alignment: .leading, spacing: 14) { ForEach(MacServer.Step.allCases) { row($0, s) } }
             if let e = s.error { Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).textSelection(.enabled) }
             if s.step == nil {

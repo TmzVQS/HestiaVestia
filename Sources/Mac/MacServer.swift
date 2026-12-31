@@ -61,9 +61,16 @@ final class MacServer {
         var arm: Int32 = 0, n = MemoryLayout<Int32>.size
         guard sysctlbyname("hw.optional.arm64", &arm, &n, nil, 0) == 0, arm == 1 else { return "Ce Mac a un processeur Intel. Home Assistant demande ici un Mac à puce Apple, ou un petit boîtier dédié." }
         if ProcessInfo.processInfo.physicalMemory < 8 << 30 { return "Ce Mac n'a pas assez de mémoire (8 Go au minimum)." }
-        let free = (try? FileManager.default.homeDirectoryForCurrentUser.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage ?? .max
-        if !hosted, free < 40_000_000_000 { return "Il faut 40 Go libres sur le disque. Il en reste \(free.formatted(.byteCount(style: .file)))." }
+        if !hosted, let f = Self.free, f < 20_000_000_000 { return "Il faut au moins 20 Go libres sur le disque. Il en reste \(f.formatted(.byteCount(style: .file)))." }
         return nil
+    }
+
+    private static var free: Int64? { (try? FileManager.default.homeDirectoryForCurrentUser.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage }
+
+    /// Le serveur commence petit, mais son disque peut grandir jusqu'à 32 Go : un disque de Mac plein l'abîmerait.
+    var tight: String? {
+        guard blocker == nil, !hosted, let f = Self.free, f < 40_000_000_000 else { return nil }
+        return "Ça suffit pour commencer, mais garde de la place : avec le temps, le serveur peut prendre jusqu'à 32 Go. Il reste \(f.formatted(.byteCount(style: .file))) sur ce Mac."
     }
 
     // MARK: Installation

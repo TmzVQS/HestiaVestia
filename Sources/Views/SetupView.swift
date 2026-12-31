@@ -207,14 +207,22 @@ struct RemoteView: View {
                 }
                 if let error { Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
             }
+            #if os(macOS)
+            Section("2. Sur ce Mac") { TailscaleMacRows() }
+            #endif
             if case .connected(let u) = phase {
                 Section {
-                    Link("Installer Tailscale", destination: URL(string: "https://tailscale.com/download")!)
+                    #if os(macOS)
+                    Text("Installe Tailscale sur ton iPhone et ton iPad avec le même compte, puis laisse-le actif.").font(.subheadline)
+                    #endif
+                    Link("Télécharger Tailscale", destination: URL(string: "https://tailscale.com/download")!)
+                    #if !os(macOS)
                     Text("Connecte-le avec le même compte, puis laisse-le actif.").font(.subheadline)
+                    #endif
                     Button("Vérifier la connexion") { test(u) }
                     if let reach { Label(reach ? "La maison répond de l'extérieur" : "Pas de réponse. Vérifie que Tailscale est actif sur cet appareil.", systemImage: reach ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").foregroundStyle(reach ? .green : .orange) }
-                } header: { Text("2. Sur cet appareil et tes autres appareils") } footer: { Text("Un iPhone n'accepte qu'un VPN à la fois : Tailscale remplace ProtonVPN ou un autre tant qu'il est actif.") }
-                Section { Link("Ouvrir mes machines Tailscale", destination: URL(string: "https://login.tailscale.com/admin/machines")!) } header: { Text("3. Pour ne plus y revenir") } footer: { Text("Dans le menu « … » de « homeassistant », choisis « Disable key expiry ». Sinon Tailscale redemande une connexion au bout de 180 jours.") }
+                } header: { Text(Self.others) } footer: { Text("Un iPhone n'accepte qu'un VPN à la fois : Tailscale remplace ProtonVPN ou un autre tant qu'il est actif.") }
+                Section { Link("Ouvrir mes machines Tailscale", destination: URL(string: "https://login.tailscale.com/admin/machines")!) } header: { Text(Self.last) } footer: { Text("Dans le menu « … » de « homeassistant », choisis « Disable key expiry ». Sinon Tailscale redemande une connexion au bout de 180 jours.") }
             }
         }
         .formStyle(.grouped).navigationTitle("Accès de l'extérieur").inlineTitle()
@@ -225,6 +233,12 @@ struct RemoteView: View {
             while waiting, !Task.isCancelled { try? await Task.sleep(for: .seconds(3)); if let s = try? await home.tailscaleState(), !Task.isCancelled { show(s) } }
         }
     }
+
+    #if os(macOS)
+    private static let others = "3. Sur tes autres appareils", last = "4. Pour ne plus y revenir"
+    #else
+    private static let others = "2. Sur cet appareil et tes autres appareils", last = "3. Pour ne plus y revenir"
+    #endif
 
     private var waiting: Bool { switch phase { case .login, .working: error == nil; default: false } }
     private func show(_ s: Home.Remote) {
