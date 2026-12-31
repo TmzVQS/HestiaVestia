@@ -1,4 +1,5 @@
 import XCTest
+import Network
 @testable import HestiaVestia
 
 /// Contre un vrai Home Assistant : `TestServer/run.sh`, puis TEST_RUNNER_LOGIS_HA=http://127.0.0.1:18123.
@@ -370,6 +371,47 @@ final class ServerTests: XCTestCase {
 
 extension ServerTests {
     /// À la demande, avec l'extension Dreame Vacuum installée sur le serveur d'essai (LOGIS_DREAME=1).
+    /// Accepte la connexion puis se tait : c'est ce que voit l'app quand une connexion est morte pendant la veille.
+    private func blackHole() async throws -> (NWListener, URL) {
+        let l = try NWListener(using: .tcp)
+        l.newConnectionHandler = { c in c.start(queue: .global()); DispatchQueue.global().asyncAfter(deadline: .now() + 60) { c.cancel() } }
+        l.start(queue: .global())
+        while l.port == nil || l.port == .any { try await Task.sleep(for: .milliseconds(20)) }
+        return (l, URL(string: "http://127.0.0.1:\(l.port!.rawValue)")!)
+    }
+
+    @MainActor func testADeadAddressDoesNotDelayTheOther() async throws {
+        let (h, c) = try await connect(); await h.backend.stop()
+        let (hole, dead) = try await blackHole(); defer { hole.cancel() }
+        for remote in [true, false] {
+            var x = c
+            if remote { x.localURL = dead; x.remoteURL = base } else { x.remoteURL = dead }
+            let home = Home(HAClient(x)), t = ContinuousClock.now
+            await home.start()
+            try await until(6) { home.status.isOnline }
+            let took = ContinuousClock.now - t
+            XCTAssertLessThan(took, .seconds(4), "\(took)")
+            if case .online(let r, _) = home.status { XCTAssertEqual(r, remote) }
+            await home.backend.stop()
+        }
+    }
+
+    /// Un essai gelé par iOS : revenir dans l'app en refait un tout de suite, sans attendre la fin du premier.
+    @MainActor func testOpeningReplacesAStuckAttempt() async throws {
+        let (h, c) = try await connect(); await h.backend.stop()
+        let (hole, dead) = try await blackHole(); defer { hole.cancel() }
+        var x = c; x.localURL = dead
+        let client = HAClient(x), home = Home(client)
+        await home.start()
+        try await Task.sleep(for: .seconds(4.5))
+        await client.adopt(c)
+        let t = ContinuousClock.now
+        await home.resume()
+        try await until(3) { home.status.isOnline }
+        XCTAssertLessThan(ContinuousClock.now - t, .seconds(2))
+        await home.backend.stop()
+    }
+
     @MainActor func testTidyRobotMap() async throws {
         guard ProcessInfo.processInfo.environment["LOGIS_DREAME"] != nil else { throw XCTSkip("à la demande") }
         let (h, _) = try await connect()

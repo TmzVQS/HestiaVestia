@@ -6,7 +6,7 @@ actor HAClient: HABackend {
     nonisolated let isDemo = false
     private var credentials: Credentials
     private var token: HALogin.Token?
-    private var refreshing: Task<HALogin.Token, Error>?
+    private var refreshing: [URL: Task<HALogin.Token, Error>] = [:]
     private var base: URL?
     private var socket: URLSessionWebSocketTask?
     private var nextID = 1
@@ -19,6 +19,11 @@ actor HAClient: HABackend {
     private var lastPath: String?
     /// Vrai entre une coupure et la fin du premier essai de reconnexion.
     private var recovering = false
+    private var failures = 0
+    /// L'essai de connexion en cours, et son début : iOS peut geler l'app au milieu, et la réponse n'arrivera plus jamais.
+    private var attempt: (task: Task<Opened, Error>, since: ContinuousClock.Instant)?
+    private var hurry = false
+    private typealias Opened = (socket: URLSessionWebSocketTask, version: String, url: URL)
     /// Un serveur mis à jour peut changer de port et rediriger l'ancien : adresse enregistrée → adresse réelle.
     private var moved: [URL: URL] = [:]
 
@@ -63,7 +68,16 @@ actor HAClient: HABackend {
 
     func wake() async {
         sleeper?.cancel()
-        guard socket != nil else { return }
+        failures = 0
+        guard socket != nil else {
+            // Un essai commencé avant une mise en veille ne répondra plus : on en refait un tout de suite.
+            if let a = attempt, .now - a.since > .seconds(4) {
+                hurry = true
+                refreshing.values.forEach { $0.cancel() }; refreshing = [:]
+                a.task.cancel()
+            }
+            return
+        }
         do { _ = try await send("ping", [:], timeout: 4) } catch { close(.disconnected) }
     }
 
@@ -72,12 +86,16 @@ actor HAClient: HABackend {
     #endif
 
     private func run() async {
-        var failures = 0
+        failures = 0
         while !Task.isCancelled {
             await status?(.connecting)
             var opened: ContinuousClock.Instant?
             do {
-                let (s, version, url) = try await open()
+                let t = Task { try await open() }
+                attempt = (t, .now)
+                defer { attempt = nil }
+                let (s, version, url) = try await withTaskCancellationHandler { try await t.value } onCancel: { t.cancel() }
+                attempt = nil
                 socket = s; base = url; nextID = 1; failures = 0; recovering = false; opened = .now
                 // La lecture doit déjà tourner quand l'app envoie ses premières demandes.
                 let reader = Task { do { try await self.read(s) } catch { self.lost(s); throw error } }
@@ -92,6 +110,7 @@ actor HAClient: HABackend {
                 // Une connexion qui marchait (iOS la ferme dès que l'app passe en arrière-plan) se rouvre sans attendre.
                 recovering = opened.map { .now - $0 > .seconds(3) } ?? false
                 if recovering { continue }
+                if hurry { hurry = false; continue }
                 failures += 1
             }
             let delay = min(pow(1.7, Double(failures)), 30)
@@ -112,38 +131,65 @@ actor HAClient: HABackend {
         waiting.values.forEach { $0.resume(throwing: e) }
     }
 
-    private func open() async throws -> (URLSessionWebSocketTask, String, URL) {
-        var last: Error = HAError.unreachable
-        for url in await reachableFirst() {
-            do {
-                let access = try await accessToken(url)
-                var c = URLComponents(url: url.appending(path: "api/websocket"), resolvingAgainstBaseURL: false)!
-                c.scheme = url.scheme == "https" ? "wss" : "ws"
-                let s = session.webSocketTask(with: c.url!)
-                s.maximumMessageSize = 64 << 20
-                s.resume()
-                do {
-                    let version = try await Self.withTimeout(8) { () -> String in
-                        guard try await Self.receive(s)["type"].string == "auth_required" else { throw HAError.notHomeAssistant }
-                        try await s.send(.string(String(decoding: JSON.object(["type": "auth", "access_token": .string(access)]).data(), as: UTF8.self)))
-                        let r = try await Self.receive(s)
-                        guard r["type"].string == "auth_ok" else { throw HAError.sessionExpired }
-                        return r["ha_version"].string ?? ""
-                    }
-                    return (s, version, url)
-                } catch {
-                    s.cancel(with: .goingAway, reason: nil)
-                    if error as? HAError == .sessionExpired, credentials.longLivedToken == nil, token != nil {
-                        // Jeton d'accès refusé alors qu'il semblait valable : on en redemande un au prochain essai.
-                        token = nil
-                        throw HAError.disconnected
-                    }
-                    throw error as? HAError ?? HAError.unreachable
+    /// Les deux adresses sont essayées presque ensemble : la première qui répond gagne, avec un peu d'avance pour celle de la maison.
+    private func open() async throws -> Opened {
+        // Après une heure en veille, les connexions gardées sont mortes sans le dire : on en ouvre de nouvelles.
+        await session.flush()
+        await HALogin.session.flush()
+        let local = real(credentials.localURL), remote = credentials.remoteURL.map(real)
+        let lead = Task { _ = try? await Task.sleep(for: .seconds(1.5)) }
+        defer { lead.cancel() }
+        return try await withThrowingTaskGroup(of: Result<Opened, HAError>.self) { g in
+            g.addTask { let r = await self.tryOpen(local); if case .failure = r { lead.cancel() }; return r }
+            if let remote, remote != local { g.addTask { await lead.value; return Task.isCancelled ? .failure(.disconnected) : await self.tryOpen(remote) } }
+            var won: Opened?, last: HAError?
+            while let r = try await g.next() {
+                switch r {
+                case .success(let o):
+                    if won == nil { won = o; lead.cancel(); g.cancelAll() } else { o.socket.cancel(with: .goingAway, reason: nil) }
+                // Ailleurs, un autre serveur peut répondre à l'adresse de la maison : « session expirée » ne compte que si rien d'autre ne marche.
+                case .failure(let e): if last != .sessionExpired { last = e }
                 }
-            } catch HAError.sessionExpired { throw HAError.sessionExpired
-            } catch { last = error; await learn(url) }
+            }
+            if let won {
+                if Task.isCancelled { won.socket.cancel(with: .goingAway, reason: nil); throw CancellationError() }
+                return won
+            }
+            throw last ?? .unreachable
         }
-        throw last
+    }
+
+    private func tryOpen(_ url: URL) async -> Result<Opened, HAError> {
+        do {
+            let access = try await accessToken(url)
+            var c = URLComponents(url: url.appending(path: "api/websocket"), resolvingAgainstBaseURL: false)!
+            c.scheme = url.scheme == "https" ? "wss" : "ws"
+            let s = session.webSocketTask(with: c.url!)
+            s.maximumMessageSize = 64 << 20
+            s.resume()
+            do {
+                let version = try await Self.withTimeout(8) { () -> String in
+                    guard try await Self.receive(s)["type"].string == "auth_required" else { throw HAError.notHomeAssistant }
+                    try await s.send(.string(String(decoding: JSON.object(["type": "auth", "access_token": .string(access)]).data(), as: UTF8.self)))
+                    let r = try await Self.receive(s)
+                    guard r["type"].string == "auth_ok" else { throw HAError.sessionExpired }
+                    return r["ha_version"].string ?? ""
+                }
+                return .success((s, version, url))
+            } catch {
+                s.cancel(with: .goingAway, reason: nil)
+                if error as? HAError == .sessionExpired, credentials.longLivedToken == nil, token != nil {
+                    // Jeton d'accès refusé alors qu'il semblait valable : on en redemande un au prochain essai.
+                    token = nil
+                    return .failure(.disconnected)
+                }
+                throw error
+            }
+        } catch {
+            let e = error as? HAError ?? .unreachable
+            if e != .sessionExpired, !Task.isCancelled { Task { await learn(url) } }
+            return .failure(e)
+        }
     }
 
     private func real(_ u: URL) -> URL { moved[u] ?? u }
@@ -166,7 +212,8 @@ actor HAClient: HABackend {
     }
 
     private static func receive(_ s: URLSessionWebSocketTask) async throws -> JSON {
-        switch try await s.receive() {
+        // Sans cela, attendre une connexion morte ne s'interrompt pas, et bloque tous les essais suivants.
+        switch try await withTaskCancellationHandler(operation: { try await s.receive() }, onCancel: { s.cancel(with: .goingAway, reason: nil) }) {
         case .string(let t): try JSON(data: Data(t.utf8))
         case .data(let d): try JSON(data: d)
         @unknown default: .null
@@ -338,12 +385,12 @@ actor HAClient: HABackend {
         if let t = token, t.expires > Date() { return t.access }
         guard let r = credentials.refreshToken else { throw HAError.sessionExpired }
         // Une seule demande à la fois, même si plusieurs appels arrivent ensemble.
-        if let refreshing { return try await refreshing.value.access }
+        if let t = refreshing[url] { return try await t.value.access }
         let id = credentials.clientID
         let t = Task { try await HALogin.token(url, ["grant_type": "refresh_token", "refresh_token": r, "client_id": id]) }
-        refreshing = t
-        defer { refreshing = nil }
-        let v = try await t.value
+        refreshing[url] = t
+        defer { if refreshing[url] == t { refreshing[url] = nil } }
+        let v = try await withTaskCancellationHandler { try await t.value } onCancel: { t.cancel() }
         token = v
         return v.access
     }

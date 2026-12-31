@@ -130,6 +130,7 @@ final class Session {
         if home?.isDemo == true { UserDefaults.standard.set(false, forKey: "demo") } else {
             if let c = credentials { Task { if c.longLivedToken != nil { await Pairing.forget(c) } else { for u in c.urls { await HALogin.revoke(c, base: u) } } } }
             Vault.save(Credentials?.none, "session")
+            Vault.save(WidgetPlan?.none, "widget")
             EnergyStore.erase()
             Presence.shared.disable()
             credentials = nil
@@ -168,7 +169,7 @@ struct HestiaVestiaApp: App {
         .onChange(of: phase) { _, p in
             if p == .background { Alerts.shared.schedule() }
             #if os(iOS)
-            if p == .background { session.home?.pause() }
+            if p == .background, let h = session.home { WidgetPlan.publish(h); h.pause() }
             #endif
             guard p == .active, let h = session.home else { return }
             Task { await h.resume(); await h.energy.refresh(h) }
@@ -265,6 +266,9 @@ struct RootView: View {
         .task(id: home.loaded) {
             guard home.loaded, !home.isDemo else { return }
             Alerts.shared.follow(home)
+            #if os(iOS)
+            WidgetPlan.publish(home)
+            #endif
             #if os(macOS)
             BackupCopies.shared.follow(home)
             #endif

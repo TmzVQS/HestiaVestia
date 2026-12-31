@@ -17,6 +17,14 @@ enum Remote {
     }
 }
 
+extension Remote {
+    static func set(_ id: String, on: Bool) async throws {
+        let d = String(id.prefix { $0 != "." })
+        let s = switch d { case "vacuum": on ? "start" : "return_to_base"; case "cover": on ? "open_cover" : "close_cover"; default: on ? "turn_on" : "turn_off" }
+        try await call(d, s, id)
+    }
+}
+
 enum IntentError: Error, CustomLocalizedStringResourceConvertible {
     case signedOut
     var localizedStringResource: LocalizedStringResource { "Ouvre HestiaVestia et connecte-toi d'abord." }
@@ -62,9 +70,7 @@ struct SetPowerIntent: AppIntent {
     @Parameter(title: "Appareil") var target: Target
     static var parameterSummary: some ParameterSummary { Summary("\(\.$action) \(\.$target)") }
     func perform() async throws -> some IntentResult {
-        let d = String(target.id.prefix { $0 != "." }), on = action == .on
-        let s = switch d { case "vacuum": on ? "start" : "return_to_base"; case "cover": on ? "open_cover" : "close_cover"; default: on ? "turn_on" : "turn_off" }
-        try await Remote.call(d, s, target.id)
+        try await Remote.set(target.id, on: action == .on)
         return .result()
     }
 }
@@ -79,12 +85,4 @@ struct RunAmbianceIntent: AppIntent {
 struct AllOffIntent: AppIntent {
     static let title: LocalizedStringResource = "Éteindre toutes les lumières"
     func perform() async throws -> some IntentResult { try await Remote.call("light", "turn_off", "all"); return .result() }
-}
-
-struct HestiaVestiaShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: AllOffIntent(), phrases: ["Éteins tout avec \(.applicationName)", "Éteins les lumières avec \(.applicationName)"], shortTitle: "Tout éteindre", systemImageName: "lightbulb.slash")
-        AppShortcut(intent: RunAmbianceIntent(), phrases: ["Active une ambiance avec \(.applicationName)", "Active \(\.$scene) avec \(.applicationName)"], shortTitle: "Ambiance", systemImageName: "sparkles")
-        AppShortcut(intent: SetPowerIntent(), phrases: ["Commande un appareil avec \(.applicationName)"], shortTitle: "Appareil", systemImageName: "power")
-    }
 }

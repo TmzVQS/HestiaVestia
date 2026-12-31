@@ -7,8 +7,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "2.2.6"
-    CURRENT_PROJECT_VERSION: "28"
+    MARKETING_VERSION: "2.3.0"
+    CURRENT_PROJECT_VERSION: "29"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     DEAD_CODE_STRIPPING: YES
@@ -19,6 +19,7 @@ targets:
     supportedDestinations: [iOS, macOS]
     platform: auto
     sources: [Sources, Resources]
+    dependencies: [{ target: HestiaVestiaWidget, platformFilter: iOS }]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.tmzvqs.logis
@@ -51,6 +52,29 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: true }
+  # Widgets et boutons du centre de contrôle (iPhone et iPad). Le trousseau de l'app lui donne la connexion : aucun « App Group » à créer chez Apple.
+  HestiaVestiaWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Sources/Shared, Sources/HA/JSON.swift, Sources/HA/HAClient.swift, Sources/HA/HAAuth.swift, Sources/HA/HABackend.swift, Sources/HA/HASetup.swift, Sources/HA/Vault.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.tmzvqs.logis.widget
+        PRODUCT_NAME: HestiaVestiaWidget
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: [$(inherited), "@executable_path/Frameworks", "@executable_path/../../Frameworks"]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: HestiaVestia
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [fr]
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }
+        NSLocalNetworkUsageDescription: "HestiaVestia parle à ton serveur Home Assistant sur le Wi-Fi de la maison."
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
   HestiaVestiaTests:
     type: bundle.unit-test
     supportedDestinations: [iOS, macOS]

@@ -96,6 +96,8 @@ final class Home {
     func resume() async {
         asleep = false
         if case .offline(let e) = status, e != .sessionExpired { trouble = e; wait() }
+        // Lancée en arrière-plan (arrivée, départ, alertes) puis gelée par iOS : ce délai-là courait depuis longtemps.
+        else if grace != nil { wait() }
         await backend.wake()
     }
 
@@ -111,9 +113,12 @@ final class Home {
         grace?.cancel(); grace = nil
         if asleep { return }
         grace = Task {
+            let since = ContinuousClock.now
             try? await Task.sleep(for: patience)
             if Task.isCancelled { return }
             grace = nil
+            // Bien plus long que prévu : l'app était gelée, personne n'a vraiment essayé pendant ce temps.
+            if .now - since > patience + .seconds(3) { wait(); return }
             status = .offline(trouble == .disconnected ? .unreachable : trouble)
         }
     }

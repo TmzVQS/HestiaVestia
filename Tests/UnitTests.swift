@@ -503,4 +503,14 @@ final class OutageTests: XCTestCase {
         await line.say(.offline(.sessionExpired)); XCTAssertEqual(h.status, .offline(.sessionExpired))
         try await Task.sleep(for: .seconds(1.5)); XCTAssertEqual(h.status, .offline(.sessionExpired))
     }
+
+    /// Réveillée en arrière-plan puis gelée : le délai déjà entamé ne doit pas annoncer « injoignable » à l'ouverture.
+    @MainActor func testOpeningRestartsTheDelay() async throws {
+        let line = Line(), h = Home(line); h.patience = .seconds(1)
+        await h.start()
+        await line.say(.offline(.unreachable))
+        try await Task.sleep(for: .seconds(0.8)); await h.resume()
+        try await Task.sleep(for: .seconds(0.6)); XCTAssertEqual(h.status, .connecting)
+        try await Task.sleep(for: .seconds(0.8)); XCTAssertEqual(h.status, .offline(.unreachable))
+    }
 }

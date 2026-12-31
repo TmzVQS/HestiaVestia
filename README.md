@@ -43,6 +43,7 @@ Jusqu'à la version 2.1, l'app s'appelait **Logis** : la mise à jour garde ta c
 - **Un autre appareil à toi** : il se connecte en scannant un code, sans taper d'adresse ni de mot de passe.
 - **Serveur** : HestiaVestia installe Home Assistant sur ton Mac, règle le compte et la maison, puis propose ses mises à jour, avec une sauvegarde avant.
 - **Extensions et accès de l'extérieur** : Dreame Vacuum, Xiaomi Home et Tailscale s'installent depuis l'app.
+- **Widgets** (iPhone et iPad) : lumières, air, robot et quatre appareils à toucher sur l'écran d'accueil ; l'essentiel sur l'écran verrouillé ; « Tout éteindre », une ambiance ou un appareil dans le centre de contrôle.
 - **Siri et Raccourcis**, et un accès rapide dans la barre des menus du Mac.
 
 ## À savoir
@@ -52,7 +53,8 @@ Jusqu'à la version 2.1, l'app s'appelait **Logis** : la mise à jour garde ta c
 - **La présence dans une pièce demande un capteur** de présence. Le GPS n'est pas assez précis et le robot ne voit pas les gens.
 - **Les alertes** arrivent en quelques secondes quand HestiaVestia est ouverte sur le Mac. Sur iPhone, iOS choisit quand la réveiller : elles peuvent arriver en retard. Pour un détecteur de fumée, garde une vraie sirène.
 - **Essayé avec de vrais appareils** : lampes Yeelight, purificateur, ventilateur et robot Xiaomi avec sa carte, et accès de l'extérieur par Tailscale. Les autres genres sont testés avec les appareils simulés de Home Assistant.
-- **Pas de widget ni d'app Apple Watch** : ils demandent un compte développeur Apple payant.
+- **Le widget se met à jour quand iOS le veut bien**, en général plusieurs fois par heure s'il est souvent à l'écran. L'heure du dernier passage est affichée. Un appui le met à jour tout de suite.
+- **Pas d'app Apple Watch** : elle demande un compte développeur Apple payant.
 - **Les sauvegardes contiennent tes accès** et ne sont pas chiffrées : ne les partage pas.
 - **Connexions vers l'extérieur** : l'app interroge GitHub une fois par jour pour savoir si une nouvelle version existe. Quand tu places ta maison par son adresse, celle-ci est cherchée dans Plans d'Apple.
 
