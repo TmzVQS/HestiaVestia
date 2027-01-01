@@ -104,6 +104,7 @@ struct PlanCanvas: View {
     @State private var image: Image?
     @State private var size = CGSize(width: 4, height: 3)
     @State private var failed = false
+    /// En fraction de la carte.
     @State private var dragged: (id: String, p: CGPoint)?
 
     var body: some View {
@@ -111,38 +112,34 @@ struct PlanCanvas: View {
         let map = entity.flatMap { VacuumMap($0) }
         ZStack {
             if let image {
-                GeometryReader { g in
-                    let k = g.size.width / size.width
-                    ZStack(alignment: .topLeading) {
-                        image.resizable().interpolation(.high)
-                            .brightness(scheme == .dark ? -0.22 : 0).saturation(scheme == .dark ? 0.75 : 0.9)
-                        if let map {
-                            ForEach(map.rooms.filter { selection.contains($0.id) }) { r in
-                                RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.30)).stroke(Color.accentColor, lineWidth: 3)
-                                    .frame(width: r.rect.width * k, height: r.rect.height * k).offset(x: r.rect.minX * k, y: r.rect.minY * k)
-                            }
+                ZoomableMap(focus: draft.wrappedValue.map { CGRect(x: $0.rect.minX / size.width, y: $0.rect.minY / size.height, width: $0.rect.width / size.width, height: $0.rect.height / size.height) }, restart: arranging, tap: { p in
+                    guard !arranging, draft.wrappedValue == nil, let r = map?.room(at: CGPoint(x: p.x * size.width, y: p.y * size.height)) else { return }
+                    Haptic.tap()
+                    withAnimation(.snappy(duration: 0.2)) { if selection.contains(r.id) { selection.remove(r.id) } else { selection.insert(r.id) } }
+                }) { v in
+                    let k = v.size.width / size.width
+                    image.resizable().interpolation(.high)
+                        .brightness(scheme == .dark ? -0.22 : 0).saturation(scheme == .dark ? 0.75 : 0.9)
+                    if let map {
+                        ForEach(map.rooms.filter { selection.contains($0.id) }) { r in
+                            RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(0.30)).stroke(Color.accentColor, lineWidth: 3)
+                                .frame(width: r.rect.width * k, height: r.rect.height * k).offset(x: r.rect.minX * k, y: r.rect.minY * k)
                         }
-                        if showDevices {
-                            // Hors de la carte, l'image est transparente : la lumière n'y déborde pas.
-                            ZStack(alignment: .topLeading) { glows(g.size, map, k) }.frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
-                                .mask { image.resizable() }.blendMode(scheme == .dark ? .plusLighter : .hardLight).allowsHitTesting(false)
-                        }
-                        if let map {
-                            ForEach(map.zones.list) { z in zone(z, map.draft(z), k) }
-                            ForEach(map.rooms) { r in label(r, k) }
-                            if remove != nil { ForEach(map.zones.list) { z in cross(z, map.draft(z), k) } }
-                            if let b = map.base { marker("house.fill", b, k, .secondary) }
-                            if let p = map.robot, vacuum.primary.state != "docked" { marker("robotic.vacuum.fill", p, k, .robot) }
-                        }
-                        if showDevices, draft.wrappedValue == nil { ForEach(placed) { pin($0, g.size) } }
-                        if let d = draft.wrappedValue { DraftHandles(draft: Binding(get: { draft.wrappedValue ?? d }, set: { draft.wrappedValue = $0 }), k: k, size: size, tint: draftTint) }
                     }
-                    .contentShape(.rect)
-                    .onTapGesture { p in
-                        guard !arranging, draft.wrappedValue == nil, let r = map?.room(at: CGPoint(x: p.x / k, y: p.y / k)) else { return }
-                        Haptic.tap()
-                        withAnimation(.snappy(duration: 0.2)) { if selection.contains(r.id) { selection.remove(r.id) } else { selection.insert(r.id) } }
+                    if showDevices {
+                        // Hors de la carte, l'image est transparente : la lumière n'y déborde pas. Dessinée à la taille de base, puis agrandie : bien plus léger.
+                        ZStack(alignment: .topLeading) { glows(v.base, map, v.base.width / size.width) }.frame(width: v.base.width, height: v.base.height, alignment: .topLeading)
+                            .mask { image.resizable() }.scaleEffect(v.zoom.scale, anchor: .topLeading).blendMode(scheme == .dark ? .plusLighter : .hardLight).allowsHitTesting(false)
                     }
+                    if let map {
+                        ForEach(map.zones.list) { z in zone(z, map.draft(z), k) }
+                        ForEach(map.rooms) { r in label(r, k) }
+                        if remove != nil { ForEach(map.zones.list) { z in cross(z, map.draft(z), k, v) } }
+                        if let b = map.base { marker("house.fill", b, k, .secondary) }
+                        if let p = map.robot, vacuum.primary.state != "docked" { marker("robotic.vacuum.fill", p, k, .robot) }
+                    }
+                    if showDevices, draft.wrappedValue == nil { ForEach(placed) { pin($0, v) } }
+                    if let d = draft.wrappedValue { DraftHandles(draft: Binding(get: { draft.wrappedValue ?? d }, set: { draft.wrappedValue = $0 }), k: k, size: size, tint: draftTint) }
                 }
                 .aspectRatio(size, contentMode: .fit)
             } else if failed {
@@ -175,7 +172,7 @@ struct PlanCanvas: View {
     private var placed: [Device] { home.devices.filter { d in d.id != vacuum.id && (arranging ? d.isRegistered : home.prefs.spots[d.id] != nil) } }
 
     private func position(_ d: Device, _ s: CGSize) -> CGPoint {
-        if let g = dragged, g.id == d.id { return g.p }
+        if let g = dragged, g.id == d.id { return CGPoint(x: g.p.x * s.width, y: g.p.y * s.height) }
         if let p = home.prefs.spots[d.id] { return CGPoint(x: p.x * s.width, y: p.y * s.height) }
         // Pas encore placé : en rang en haut du plan.
         let i = placed.filter { home.prefs.spots[$0.id] == nil }.firstIndex { $0.id == d.id } ?? 0
@@ -194,8 +191,9 @@ struct PlanCanvas: View {
         }
     }
 
-    private func pin(_ d: Device, _ s: CGSize) -> some View {
-        Image(systemName: d.kind.symbol).font(.system(size: 15, weight: .semibold))
+    private func pin(_ d: Device, _ v: MapViewport) -> some View {
+        let s = v.size
+        return Image(systemName: d.kind.symbol).font(.system(size: 15, weight: .semibold))
             .foregroundStyle(d.primary.isOn ? AnyShapeStyle(.black.opacity(0.75)) : AnyShapeStyle(.primary))
             .frame(width: 36, height: 36)
             .background(d.primary.isOn ? AnyShapeStyle((d.kind == .light ? d.primary.glow : d.kind.tint).gradient) : AnyShapeStyle(.regularMaterial), in: .circle)
@@ -203,16 +201,17 @@ struct PlanCanvas: View {
             .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
             .frame(width: 44, height: 44).contentShape(.circle)
             .position(position(d, s))
-            .onTapGesture { if !arranging { if d.primary.canToggle && d.isAvailable { Haptic.tap(); home.toggle(d.primary) } else { nav.open(d) } } }
-            .onLongPressGesture { if !arranging { nav.open(d) } }
+            .onTapGesture { if !arranging, !v.pinching { if d.primary.canToggle && d.isAvailable { Haptic.tap(); home.toggle(d.primary) } else { nav.open(d) } } }
+            .onLongPressGesture { if !arranging, !v.pinching { nav.open(d) } }
             .highPriorityGesture(DragGesture(coordinateSpace: .named("plan")).onChanged { g in
                 let start = dragged?.id == d.id ? nil : position(d, s)
                 if let start { dragOrigin = start }
-                dragged = (d.id, CGPoint(x: min(max(dragOrigin.x + g.translation.width, 0), s.width), y: min(max(dragOrigin.y + g.translation.height, 0), s.height)))
+                dragged = (d.id, CGPoint(x: min(max((dragOrigin.x + g.translation.width) / s.width, 0), 1), y: min(max((dragOrigin.y + g.translation.height) / s.height, 0), 1)))
             }.onEnded { _ in
-                if let p = dragged?.p { home.prefs.spots[d.id] = .init(x: p.x / s.width, y: p.y / s.height) }
+                if let p = dragged?.p { home.prefs.spots[d.id] = .init(x: p.x, y: p.y) }
                 dragged = nil
             }, isEnabled: arranging)
+            .allowsHitTesting(v.shows(position(d, s)))
             .accessibilityElement()
             .accessibilityLabel("\(d.name), \(Labels.state(d.primary))")
             .accessibilityAddTraits(.isButton)
@@ -246,14 +245,15 @@ struct PlanCanvas: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
-    @ViewBuilder private func cross(_ z: RobotZones.Zone, _ d: MapDraft, _ k: Double) -> some View {
+    @ViewBuilder private func cross(_ z: RobotZones.Zone, _ d: MapDraft, _ k: Double, _ v: MapViewport) -> some View {
         let tint: Color = z.kind == .noMop ? .blue : .red
         let r = CGRect(x: d.rect.minX * k, y: d.rect.minY * k, width: d.rect.width * k, height: d.rect.height * k)
+        let at = CGPoint(x: z.kind == .wall ? r.midX : r.maxX, y: z.kind == .wall ? r.midY : r.minY)
         if let remove {
             Button { remove(z) } label: {
                 Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white).frame(width: 26, height: 26).background(tint, in: .circle).frame(width: 44, height: 44).contentShape(.circle)
             }
-            .buttonStyle(.plain).position(x: z.kind == .wall ? r.midX : r.maxX, y: z.kind == .wall ? r.midY : r.minY)
+            .buttonStyle(.plain).position(at).allowsHitTesting(v.shows(at))
             .accessibilityLabel(z.kind == .wall ? "Retirer ce mur invisible" : z.kind == .noMop ? "Retirer cette zone sans serpillière" : "Retirer cette zone interdite")
         }
     }

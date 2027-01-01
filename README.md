@@ -31,7 +31,7 @@ Jusqu'à la version 2.1, l'app s'appelait **Logis** : la mise à jour garde ta c
 
 - **Appareils** : lampes (intensité, couleur, blanc), ventilateurs, purificateurs, robots aspirateurs, prises, chauffage, volets, vannes, serrures, alarmes, caméras, enceintes, humidificateurs, tondeuses et capteurs. Chaque genre a ses commandes. Les réglages rares sont rangés dans « Avancé ».
 - **Entretien** : l'usure des filtres et des brosses au même endroit, avec la remise à zéro du compteur quand tu remplaces une pièce.
-- **Plan** : la carte du robot devient le plan de la maison. Touche une pièce pour voir ses appareils ou la faire nettoyer.
+- **Plan** : la carte du robot devient le plan de la maison. Touche une pièce pour voir ses appareils ou la faire nettoyer. Pince la carte pour l'agrandir (ou utilise la molette sur Mac), puis fais-la glisser.
 - **Robot** : nombre de passages, aspiration et eau pour chaque pièce, ordre des pièces, nettoyage d'un endroit précis, historique et télécommande. « Modifier la carte » sert à renommer, réunir ou couper des pièces, à interdire des zones et à refaire la carte. Ces fonctions demandent un robot pris en charge par l'extension Dreame Vacuum.
 - **Scénarios** : heure, soleil, arrivée, départ, périmètre, pièce occupée, qualité de l'air. Ils tournent sur ton serveur, même app fermée.
 - **Énergie** : consommation et coût par appareil, par jour, semaine, mois et année.

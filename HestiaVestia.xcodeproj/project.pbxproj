@@ -15,6 +15,7 @@
 		0CFF0F71CFE090FD2BC59CBF /* Tools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69DF103777835B73806F2CB9 /* Tools.swift */; };
 		18D601B26479CA637C6E9190 /* Vault.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB1AE0372A760DCF598C692F /* Vault.swift */; };
 		1BC46EB092EF2A44C41404CB /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE8DDA8E1F6A07F94829DB6 /* Theme.swift */; };
+		1DC7C370AFF34A1F766C0001 /* ZoomableMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4947B6BB6852261D2F360A /* ZoomableMap.swift */; };
 		20900EC8E5BF827162F55259 /* OldName.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECC93067565B0E581DC8BB28 /* OldName.swift */; };
 		245CAF619D88126548D9114C /* JSON.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CFD40DB7B0282BC18CF5324 /* JSON.swift */; };
 		24C876AA47F6CF00A7CED68A /* MoveHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B96011F5E999B44EAF43638 /* MoveHome.swift */; };
@@ -66,6 +67,7 @@
 		BD29FE770961261D70FEA699 /* HASetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291CACEFD66A575DB6E1D978 /* HASetup.swift */; };
 		BDC61A3F4ABEFBF0E1E24994 /* Backups.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A59C73BF5CF276E7612D81E /* Backups.swift */; };
 		C005FE3E207053E72118B5A2 /* HestiaVestiaWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3C0201EF1290570EB24914B5 /* HestiaVestiaWidget.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C23F4B4D60CBC80162653CCB /* MapZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E472790B017DA9715702A0 /* MapZoom.swift */; };
 		C54327434E2A6AA1C1C36990 /* TailscaleMacTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D7E55E064A81D4C3543DF36 /* TailscaleMacTests.swift */; };
 		C8D9D0671F69C75E8F545918 /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF8F162FED4CD77BEC7095B /* Prefs.swift */; };
 		D15EF529FD16D5B40FDA27ED /* SelfUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 315FB1FAA317EC7EA48D8C02 /* SelfUpdate.swift */; };
@@ -154,6 +156,7 @@
 		6731286F49401847CC2E0639 /* MacServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacServer.swift; sourceTree = "<group>"; };
 		69DF103777835B73806F2CB9 /* Tools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tools.swift; sourceTree = "<group>"; };
 		6A2CE34B257B001598CED0BD /* Widget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widget.entitlements; sourceTree = "<group>"; };
+		6C4947B6BB6852261D2F360A /* ZoomableMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomableMap.swift; sourceTree = "<group>"; };
 		6CE03A6A8443D86DBF83CC74 /* Scenario.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scenario.swift; sourceTree = "<group>"; };
 		71224E4FB6106176C847595F /* Robot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Robot.swift; sourceTree = "<group>"; };
 		759653D68D5831472A227817 /* Alerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Alerts.swift; sourceTree = "<group>"; };
@@ -194,6 +197,7 @@
 		DA0ED5E93392A8B996E92E94 /* HestiaVestia-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "HestiaVestia-macOS.entitlements"; sourceTree = "<group>"; };
 		DE25C00C7154E200664FC91F /* Presence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presence.swift; sourceTree = "<group>"; };
 		E0424D2B63523E4D88E307AD /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		E1E472790B017DA9715702A0 /* MapZoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapZoom.swift; sourceTree = "<group>"; };
 		E3685A52BACAB93FB3F54CF2 /* HABackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HABackend.swift; sourceTree = "<group>"; };
 		ECC93067565B0E581DC8BB28 /* OldName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OldName.swift; sourceTree = "<group>"; };
 		ED7443C338011705F3DAF7C2 /* RoomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomView.swift; sourceTree = "<group>"; };
@@ -242,6 +246,7 @@
 				8AE8DDA8E1F6A07F94829DB6 /* Theme.swift */,
 				9F2D038634F330A96973F245 /* UpdatesView.swift */,
 				618C8F0AE74B9DFB7D914F55 /* WelcomeView.swift */,
+				6C4947B6BB6852261D2F360A /* ZoomableMap.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -299,6 +304,7 @@
 				8A26D7E9083B60EE73480066 /* Home.swift */,
 				9CA5B4F33213EF8F6EE58A10 /* Insights.swift */,
 				9A1A59EF037BB49C66CE205C /* Labels.swift */,
+				E1E472790B017DA9715702A0 /* MapZoom.swift */,
 				B4A95067DC20718922B871F8 /* People.swift */,
 				0DF8F162FED4CD77BEC7095B /* Prefs.swift */,
 				DE25C00C7154E200664FC91F /* Presence.swift */,
@@ -554,6 +560,7 @@
 				EC2725FC3809459F018FF067 /* MacServer.swift in Sources */,
 				F2C3D503551EE7237063EAD8 /* MacServerView.swift in Sources */,
 				DE3DCE06BD4DF9A94D8F7139 /* MapEditor.swift in Sources */,
+				C23F4B4D60CBC80162653CCB /* MapZoom.swift in Sources */,
 				283351D2D81AB16204C172A4 /* MoreControls.swift in Sources */,
 				24C876AA47F6CF00A7CED68A /* MoveHome.swift in Sources */,
 				20900EC8E5BF827162F55259 /* OldName.swift in Sources */,
@@ -585,6 +592,7 @@
 				D1913E3BCA2C72F270181AEC /* WelcomeView.swift in Sources */,
 				E190EBD29B46DCFD0D1E0BCC /* WidgetPlan.swift in Sources */,
 				5C1189A83027DF203992F0C6 /* WidgetPublish.swift in Sources */,
+				1DC7C370AFF34A1F766C0001 /* ZoomableMap.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -748,7 +756,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -770,7 +778,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2.4.1;
+				MARKETING_VERSION = 2.5.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -840,7 +848,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -856,7 +864,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2.4.1;
+				MARKETING_VERSION = 2.5.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

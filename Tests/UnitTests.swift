@@ -435,6 +435,17 @@ final class DeviceAuditTests: XCTestCase {
         XCTAssertEqual(Step.power(entities: ["valve.v", "lawn_mower.m"], on: false).actions(cleanService: nil).map { $0["action"].string }, ["lawn_mower.dock", "valve.close_valve"])
     }
 
+    func testMapZoomKeepsThePointAndStaysInside() {
+        var z = MapZoom()
+        let p = CGPoint(x: 0.25, y: 0.75)
+        z.zoom(by: 3, at: p)
+        XCTAssertEqual(z.onMap(p).x, 0.25, accuracy: 1e-9); XCTAssertEqual(z.onMap(p).y, 0.75, accuracy: 1e-9)
+        z.pan(CGSize(width: 9, height: -9))
+        XCTAssertEqual(z.visible.minX, 0, accuracy: 1e-9); XCTAssertEqual(z.visible.maxY, 1, accuracy: 1e-9)
+        z.zoom(by: 100, at: p); XCTAssertEqual(z.scale, MapZoom.most)
+        z.zoom(by: 0.001, at: p); XCTAssertEqual(z, MapZoom())
+        z.zoom(by: .nan, at: p); XCTAssertEqual(z, MapZoom())
+    }
     func testEnergyFollowsTheRealSettings() {
         let p = PowerProfile(max: 38, standby: 1.5)
         XCTAssertLessThan(p.watts(.purifier, state: "on", ["preset_mode": "Nuit", "percentage": 100]), 5)
