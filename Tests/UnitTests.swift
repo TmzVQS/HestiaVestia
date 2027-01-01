@@ -534,6 +534,13 @@ final class WidgetTests: XCTestCase {
         XCTAssertTrue(Quick.isSensitive("lock.a")); XCTAssertFalse(Quick.isSensitive("light.a"))
         XCTAssertTrue(Quick.needsCode("alarm_control_panel.a", codeFormat: "number")); XCTAssertFalse(Quick.needsCode("lock.a", codeFormat: .null))
     }
+    func testTapOnAnOldPicture() {
+        XCTAssertEqual(Quick.wanted(asked: true, actual: false, sent: nil), true)
+        XCTAssertEqual(Quick.wanted(asked: true, actual: true, sent: true), false) // deuxième appui, image en retard
+        XCTAssertNil(Quick.wanted(asked: false, actual: false, sent: nil)) // éteint ailleurs : ne pas rallumer
+        XCTAssertNil(Quick.wanted(asked: false, actual: false, sent: true))
+        XCTAssertEqual(Quick.wanted(asked: false, actual: nil, sent: nil), false) // état illisible
+    }
     func testChoiceThenFavorites() throws {
         // Un plan écrit par la 2.3.0 n'a pas de liste de choix : il doit rester lisible.
         var p = try JSONDecoder().decode(WidgetPlan.self, from: Data(#"{"house":"M","lights":[],"items":[{"id":"light.a","name":"A","symbol":"x"}]}"#.utf8))

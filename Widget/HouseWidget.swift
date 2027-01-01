@@ -99,7 +99,15 @@ struct HouseEntry: TimelineEntry {
     var trouble: Trouble?
     var settings = HouseSettings()
     var asking: String?
+    /// Numéro de la copie, voir `repeated`.
+    var copy = 0
     var items: [WidgetPlan.Item] { shot?.plan.shown(settings.chosen) ?? [] }
+
+    /// iOS 27 garde à l'écran l'image d'avant tant qu'une autre ne la pousse pas (après un appui surtout) : on lui redonne la même plusieurs fois.
+    func repeated(until end: Date = .distantFuture) -> [HouseEntry] {
+        [0, 0.5, 1, 1.5, 2, 3, 5, 8, 30, 120].enumerated().map { i, s in HouseEntry(date: date.addingTimeInterval(s), shot: shot, trouble: trouble, settings: settings, asking: asking, copy: i) }
+            .filter { $0.date < end }
+    }
 }
 
 // MARK: - « Modifier le widget »
@@ -167,12 +175,12 @@ struct HouseProvider: AppIntentTimelineProvider {
         // La question s'affiche tout de suite, sans attendre le serveur, et s'efface seule.
         if let ask = Ask.current, let last = Snapshot.last {
             let e = HouseEntry(date: Date(), shot: last, settings: settings, asking: ask.id)
-            return Timeline(entries: [e, HouseEntry(date: ask.until, shot: last, settings: settings)], policy: .after(ask.until.addingTimeInterval(1)))
+            return Timeline(entries: e.repeated(until: ask.until) + HouseEntry(date: ask.until, shot: last, settings: settings).repeated(), policy: .after(ask.until.addingTimeInterval(10)))
         }
         var e = await now()
         e.settings = settings
         // iOS garde le dernier mot : il espace les passages d'un widget peu regardé.
-        return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(!Wish.current.isEmpty ? 30 : e.trouble == .offline ? 10 * 60 : 20 * 60)))
+        return Timeline(entries: e.repeated(), policy: .after(Date().addingTimeInterval(!Wish.current.isEmpty ? 30 : e.trouble == .offline ? 10 * 60 : 20 * 60)))
     }
     private func now() async -> HouseEntry {
         guard let plan = Vault.load(WidgetPlan.self, "widget"), Vault.load(Credentials.self, "session") != nil else { return HouseEntry(date: Date(), trouble: .signedOut) }
@@ -194,10 +202,24 @@ struct ToggleInWidget: AppIntent {
     init() {}
     init(_ id: String, on: Bool) { self.id = id; self.on = on }
     func perform() async throws -> some IntentResult {
-        try await Remote.set(id, on: on)
-        try await Wish.settle([id], on: on)
+        let state = Wish.current[id] != nil ? nil : try? await Remote.client().rest("GET", "api/states/\(id)", nil)["state"].text
+        let actual = Wish.current[id] ?? state.map { Quick.isOn(id, $0) }
+        guard let want = Quick.wanted(asked: on, actual: actual, sent: Sent.last(id)) else { return .result() }
+        try await Remote.set(id, on: want)
+        Sent.note(id, on: want)
+        try await Wish.settle([id], on: want)
         return .result()
     }
+}
+
+/// Le dernier ordre donné depuis le widget, pour reconnaître un appui fait sur une image en retard.
+enum Sent {
+    private static func key(_ id: String) -> String { "ordre.\(id)" }
+    static func last(_ id: String) -> Bool? {
+        guard let d = UserDefaults.standard.dictionary(forKey: key(id)), let date = d["date"] as? Date, abs(date.timeIntervalSinceNow) < 15 else { return nil }
+        return d["on"] as? Bool
+    }
+    static func note(_ id: String, on: Bool) { UserDefaults.standard.set(["on": on, "date": Date()], forKey: key(id)) }
 }
 
 /// Volet, serrure, alarme : le premier appui pose la question, le deuxième agit.
@@ -271,6 +293,10 @@ struct HouseView: View {
         }
         .containerBackground(for: .widget) { Color(uiColor: .secondarySystemGroupedBackground) }
         .environment(\.locale, fr)
+        // Un point invisible rend chaque copie différente, sans refaire les boutons : un appui en cours serait perdu.
+        .overlay(alignment: .bottom) { Color.primary.opacity(0.004).frame(width: 2 + CGFloat(entry.copy), height: 1).allowsHitTesting(false).accessibilityHidden(true) }
+        // Une animation resterait bloquée sur sa première image (voir `repeated`).
+        .transaction { $0.animation = nil; $0.disablesAnimations = true }
     }
 
     private func air(_ s: Snapshot) -> String? {

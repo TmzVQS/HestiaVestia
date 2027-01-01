@@ -40,6 +40,13 @@ enum Quick {
         }
     }
 
+    /// Ce qu'un appui doit envoyer, ou rien. L'image touchée peut dater : `asked` est l'inverse de ce qu'elle montrait.
+    static func wanted(asked: Bool, actual: Bool?, sent: Bool?) -> Bool? {
+        guard actual == asked else { return asked }
+        // Déjà fait. Par le widget : c'est un deuxième appui, on inverse. Par ailleurs : l'image se met seulement à jour.
+        return sent == asked ? !asked : nil
+    }
+
     /// `features` ne sert qu'à l'alarme, pour prendre un mode qu'elle connaît.
     static func service(_ id: String, on: Bool, features: Int? = nil) -> String {
         switch domain(id) {
